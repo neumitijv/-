@@ -9,7 +9,7 @@ export const DEFAULT_TOOLS: ToolItem[] = [
     description: 'Інтерактивне опитування з режимами «Дотик», «Клавіші» та підрахунком відповідей із чату.',
     categoryId: 'universal',
     topicLabel: 'Опитування',
-    htmlSrc: '/assets/aistudio/shvydke-opytuvannya_cc6f34d0.html',
+    htmlSrc: './assets/aistudio/shvydke-opytuvannya_cc6f34d0.html',
     updatedAt: '2026-11-28',
   },
   {
@@ -19,7 +19,7 @@ export const DEFAULT_TOOLS: ToolItem[] = [
     description: 'Таймер для уроку у форматі круга, смуги або пісочного годинника зі звуковим сигналом.',
     categoryId: 'universal',
     topicLabel: 'Годинники',
-    htmlSrc: '/assets/aistudio/vizualnyi-taimer_9cb93f4b.html',
+    htmlSrc: './assets/aistudio/vizualnyi-taimer_9cb93f4b.html',
     updatedAt: '2026-11-28',
   },
   {
@@ -29,7 +29,7 @@ export const DEFAULT_TOOLS: ToolItem[] = [
     description: 'Рандомайзер для поділу учнів на групи, пари або за капітанами з можливістю перетягування.',
     categoryId: 'universal',
     topicLabel: 'Групи',
-    htmlSrc: '/assets/aistudio/podil-na-hrupy_204b9858.html',
+    htmlSrc: './assets/aistudio/podil-na-hrupy_204b9858.html',
     updatedAt: '2026-11-28',
   },
   {
@@ -39,7 +39,7 @@ export const DEFAULT_TOOLS: ToolItem[] = [
     description: 'Колесо випадкового вибору запитань або учнів із підтримкою списків і режиму без повторів.',
     categoryId: 'universal',
     topicLabel: 'Колесо фортуни',
-    htmlSrc: '/assets/aistudio/koleso-fortuny_b1334f83.html',
+    htmlSrc: './assets/aistudio/koleso-fortuny_b1334f83.html',
     updatedAt: '2026-11-28',
   },
   {
@@ -49,7 +49,7 @@ export const DEFAULT_TOOLS: ToolItem[] = [
     description: 'Інтерактивна стрічка часу до н. е. та н. е., обчислення проміжків, історичні періоди та кам’яний вік.',
     categoryId: 'history',
     topicLabel: 'Хронологія',
-    htmlSrc: '/assets/aistudio/strichka-chasu_762e609f.html',
+    htmlSrc: './assets/aistudio/strichka-chasu_762e609f.html',
     updatedAt: '2026-11-28',
   },
   {

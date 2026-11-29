@@ -45,7 +45,7 @@ export function CatalogView({ categories, tools, onOpenTool }: CatalogViewProps)
       <section className="relative flex min-h-[280px] items-center justify-center overflow-hidden bg-gradient-to-br from-[#3E2723] to-[#261613] px-6 pt-14 pb-20 text-center">
         {!bannerLoadFailed && (
           <img
-            src="/assets/aistudio/banner_e5b2e816.png"
+            src="./assets/aistudio/banner_e5b2e816.png"
             alt="Тематичний банер: античні колони, історичний сувій, компас та терези правосуддя"
             referrerPolicy="no-referrer"
             onError={() => setBannerLoadFailed(true)}
