@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Швидке опитування</title>
+    <style>
+        /* Базові змінні оформлення (кавова тема за замовчуванням) */
+        :root {
+            --primary: #6F4E37;
+            --primary-dark: #4E3524;
+            --primary-light: #F3ECE7;
+            --primary-border: #D7C6B9;
+            --bg-main: #FAF8F6;
+            --bg-card: #FFFFFF;
+            --text-main: #1F1916;
+            --text-muted: #635852;
+            --success: #2E7D32;
+            --success-bg: #E8F5E9;
+            --danger: #C62828;
+            --danger-bg: #FFEBEE;
+            --warning: #EF6C00;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+            transition: background-color 0.2s ease;
+        }
+
+        /* Контейнер сторінки */
+        .app-container {
+            max-width: 1100px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 16px 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Верхня панель */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-card);
+            padding: 12px 18px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--primary-border);
+        }
+
+        .app-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Перемикач режимів */
+        .mode-switcher {
+            display: flex;
+            background: var(--primary-light);
+            padding: 4px;
+            border-radius: var(--radius-md);
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            padding: 10px 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mode-btn.active {
+            background: var(--primary);
+            color: #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            border: 1px solid var(--primary-border);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .icon-btn:hover {
+            background: var(--primary);
+            color: #FFFFFF;
+        }
+
+        /* Блок запитання */
+        .question-card {
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            border-left: 8px solid var(--primary);
+            position: relative;
+        }
+
+        .question-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .question-text {
+            font-size: clamp(1.5rem, 3.2vw, 2.35rem);
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.25;
+            outline: none;
+            border-radius: var(--radius-sm);
+            padding: 4px 6px;
+            margin: -4px -6px;
+            transition: background 0.2s;
+        }
+
+        .question-text:hover, .question-text:focus {
+            background: var(--primary-light);
+        }
+
+        .edit-hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            text-transform: none;
+        }
+
+        /* Основна робоча зона */
+        .workspace {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex: 1;
+        }
+
+        /* Сітка варіантів для режимів Дотик та Клавіші */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        /* Картка варіанта у режимі ДОТИК */
+        .touch-option-btn {
+            background: var(--bg-card);
+            border: 3px solid var(--primary-border);
+            border-radius: var(--radius-lg);
+            padding: 22px 24px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            cursor: pointer;
+            text-align: left;
+            box-shadow: var(--shadow);
+            transition: transform 0.1s ease, border-color 0.2s ease, background-color 0.2s ease;
+            min-height: 92px;
+            position: relative;
+        }
+
+        .touch-option-btn:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .touch-option-btn:active {
+            transform: scale(0.98);
+        }
+
+        .option-badge {
+            background: var(--primary);
+            color: #FFFFFF;
+            font-size: 1.5rem;
+            font-weight: 800;
+            min-width: 52px;
+            height: 52px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .option-content {
+            font-size: clamp(1.15rem, 2vw, 1.45rem);
+            font-weight: 600;
+            color: var(--text-main);
+            flex: 1;
+            word-break: break-word;
+        }
+
+        /* Редагування тексту варіанта прямо на екрані */
+        .inline-edit-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 8px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+            transition: all 0.15s;
+        }
+
+        .inline-edit-btn:hover {
+            background: rgba(0, 0, 0, 0.06);
+            color: var(--primary-dark);
+        }
+
+        /* Картка варіанта у режимі КЛАВІШІ */
+        .keys-option-card {
+            background: var(--bg-card);
+            border: 2px solid var(--primary-border);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: var(--shadow);
+        }
+
+        .keys-card-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .key-hints {
+            display: flex;
+            gap: 6px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .kbd {
+            background: var(--primary-light);
+            border: 1px solid var(--primary-border);
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-family: monospace;
+            font-size: 0.95rem;
+            color: var(--primary-dark);
+        }
+
+        .keys-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-main);
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+        }
+
+        .count-adjust-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--primary-border);
+            background: var(--bg-card);
+            color: var(--primary-dark);
+            font-size: 1.4rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .step-btn.plus {
+            background: var(--primary);
+            color: #FFFFFF;
+            border-color: var(--primary);
+        }
+
+        .vote-number-input {
+            width: 76px;
+            height: 44px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 800;
+            border: 2px solid var(--primary-border);
+            border-radius: var(--radius-sm);
+            color: var(--text-main);
+            background: var(--bg-card);
+        }
+
+        /* Швидке додавання/видалення варіантів на екрані */
+        .quick-options-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 4px;
+        }
+
+        /* Режим З ЧАТУ */
+        .chat-mode-container {
+            background: var(--bg-card);
+            padding: 22px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-instructions {
+            font-size: 1rem;
+            color: var(--text-muted);
+            background: var(--primary-light);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            border-left: 4px solid var(--primary);
+        }
+
+        .chat-textarea {
+            width: 100%;
+            min-height: 180px;
+            padding: 14px;
+            font-size: 1.05rem;
+            border: 2px solid var(--primary-border);
+            border-radius: var(--radius-md);
+            resize: vertical;
+            line-height: 1.45;
+            color: var(--text-main);
+        }
+
+        .chat-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .chat-actions-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .chat-stats-box {
+            background: var(--bg-main);
+            border: 1px solid var(--primary-border);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .unrecognized-list {
+            max-height: 140px;
+            overflow-y: auto;
+            background: var(--bg-card);
+            border: 1px solid #E0D6CF;
+            border-radius: var(--radius-sm);
+            padding: 10px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            list-style: none;
+        }
+
+        .unrecognized-list li {
+            padding: 4px 0;
+            border-bottom: 1px dashed #EEE;
+        }
+
+        /* Нижня панель керування голосуванням */
+        .bottom-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            background: var(--bg-card);
+            padding: 16px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+        }
+
+        .btn {
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 14px 22px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.1s ease, opacity 0.2s ease, background-color 0.2s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            border: 1px solid var(--primary-border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary-border);
+        }
+
+        .btn-danger {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid #FFCDD2;
+        }
+
+        .btn-danger:hover {
+            background: #FFCDD2;
+        }
+
+        /* Блок результатів */
+        .results-card {
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            border-top: 6px solid var(--primary);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .results-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--primary-border);
+            padding-bottom: 14px;
+        }
+
+        .total-votes-badge {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            font-size: 1.15rem;
+            font-weight: 800;
+            padding: 8px 16px;
+            border-radius: 999px;
+        }
+
+        .result-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            background: var(--bg-main);
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .result-row.winner {
+            background: var(--primary-light);
+            border-color: var(--primary);
+        }
+
+        .result-row-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .result-label-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .winner-tag {
+            background: var(--primary);
+            color: #FFFFFF;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.04em;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 24px;
+            background: #E6DFDA;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            border-radius: 999px;
+            transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .result-row.winner .bar-fill {
+            background: var(--primary-dark);
+        }
+
+        /* Оверлей «Дякую!» для режиму Дотик */
+        .thank-you-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(31, 25, 22, 0.85);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            color: #FFFFFF;
+            text-align: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .thank-you-overlay.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .thank-you-box {
+            background: var(--primary);
+            padding: 40px 60px;
+            border-radius: 28px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            border: 4px solid #FFFFFF;
+            transform: scale(0.9);
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .thank-you-overlay.visible .thank-you-box {
+            transform: scale(1);
+        }
+
+        .thank-you-text {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 900;
+            letter-spacing: 0.02em;
+        }
+
+        /* Модальні вікна (Налаштування та Редагування варіанта) */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 900;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-dialog {
+            background: var(--bg-card);
+            width: 100%;
+            max-width: 680px;
+            max-height: 90vh;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 18px 24px;
+            background: var(--primary);
+            color: #FFFFFF;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 1.3rem;
+        }
+
+        .modal-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: #FFFFFF;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-body {
+            padding: 22px 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-main);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 1.05rem;
+            border: 2px solid var(--primary-border);
+            border-radius: var(--radius-sm);
+            color: var(--text-main);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .settings-option-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .settings-letter-tag {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            font-weight: 800;
+            width: 38px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-sm);
+            flex-shrink: 0;
+        }
+
+        .color-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .color-swatch {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        .color-swatch:hover {
+            transform: scale(1.1);
+        }
+
+        .color-swatch.active {
+            border-color: var(--text-main);
+            box-shadow: 0 0 0 2px #FFFFFF inset;
+        }
+
+        .custom-color-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-main);
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--primary-border);
+        }
+
+        .settings-footer-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 12px;
+            border-top: 1px solid var(--primary-border);
+        }
+
+        /* Вбудований банер підтвердження / повідомлень (замість alert/confirm) */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            left: 20px;
+            max-width: 520px;
+            margin: 0 auto;
+            z-index: 1100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .toast-message {
+            background: #231F1E;
+            color: #FFFFFF;
+            padding: 14px 18px;
+            border-radius: var(--radius-md);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            pointer-events: all;
+            animation: slideUp 0.25s ease;
+        }
+
+        .confirm-box {
+            background: #FFF8E1;
+            border: 2px solid #FFB300;
+            color: #3E2723;
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        /* Футер з тегом автора */
+        .app-footer {
+            text-align: center;
+            padding: 14px 20px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--primary-border);
+            background: var(--bg-card);
+            margin-top: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 640px) {
+            .top-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .mode-switcher {
+                justify-content: center;
+            }
+            .top-actions {
+                justify-content: flex-end;
+            }
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Верхня панель керування -->
+    <header class="top-bar">
+        <div class="app-title">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 20V10M12 20V4M6 20v-6"/>
+            </svg>
+            <span>Швидке опитування</span>
+        </div>
+
+        <nav class="mode-switcher" aria-label="Спосіб збирання голосів">
+            <button type="button" class="mode-btn active" data-mode="touch" id="modeTouchBtn">
+                👆 Дотик
+            </button>
+            <button type="button" class="mode-btn" data-mode="keys" id="modeKeysBtn">
+                ⌨️ Клавіші
+            </button>
+            <button type="button" class="mode-btn" data-mode="chat" id="modeChatBtn">
+                💬 З чату
+            </button>
+        </nav>
+
+        <div class="top-actions">
+            <button type="button" class="icon-btn" id="fullscreenBtn" title="На весь екран">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                </svg>
+                <span class="btn-label">Екран</span>
+            </button>
+            <button type="button" class="icon-btn" id="openSettingsBtn" title="Налаштування">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+                <span>Налаштування</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Картка запитання -->
+    <section class="question-card">
+        <div class="question-label">
+            <span>Запитання для класу</span>
+            <span class="edit-hint">Натисніть на текст, щоб змінити</span>
+        </div>
+        <h1 class="question-text" id="questionDisplay" contenteditable="true" spellcheck="false" role="textbox" aria-label="Текст запитання"></h1>
+    </section>
+
+    <!-- Робоча зона збирання голосів -->
+    <main class="workspace" id="votingWorkspace">
+        <!-- Панель швидкого додавання/видалення варіантів -->
+        <div class="quick-options-bar" id="quickOptionsBar">
+            <span style="font-size: 0.92rem; color: var(--text-muted); font-weight: 600;" id="votesStatusIndicator">
+                Голосування триває (голоси приховані)
+            </span>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" class="icon-btn" id="quickAddOptionBtn" style="padding: 6px 12px; font-size: 0.9rem;">
+                    + Додати варіант
+                </button>
+            </div>
+        </div>
+
+        <!-- Режим 1: Дотик -->
+        <div id="touchModeView" class="options-grid"></div>
+
+        <!-- Режим 2: Клавіші -->
+        <div id="keysModeView" class="options-grid hidden"></div>
+
+        <!-- Режим 3: З чату -->
+        <div id="chatModeView" class="chat-mode-container hidden">
+            <div class="chat-instructions">
+                Вставте скопійований текст чату відеозустрічі (Zoom, Google Meet, Teams). Програма знайде літеру (А, Б, В...) або номер варіанта (1, 2, 3...) окремим словом. Якщо рядок містить ім'я автора (наприклад, <em>«Олена Петренко: Б»</em>), враховується лише <strong>остання</strong> відповідь цього учня.
+            </div>
+            <textarea class="chat-textarea" id="chatInput" placeholder="Приклад:
+Іван Коваленко: А
+Марія Сидоренко: Б
+Іван Коваленко: В
+Петро: 2
+Всім привіт!"></textarea>
+            <div class="chat-actions-row">
+                <button type="button" class="btn btn-primary" id="parseChatBtn">
+                    🔍 Порахувати голоси з чату
+                </button>
+                <button type="button" class="btn btn-secondary" id="clearChatBtn">
+                    Очистити поле
+                </button>
+            </div>
+            <div id="chatStatsBox" class="chat-stats-box hidden">
+                <div style="display: flex; flex-wrap: wrap; gap: 16px; font-weight: 700; font-size: 1.05rem;">
+                    <span style="color: var(--success);" id="recognizedCountText">✅ Розпізнано: 0</span>
+                    <span style="color: var(--warning);" id="unrecognizedCountText">⚠️ Не розпізнано: 0</span>
+                </div>
+                <div id="unrecognizedWrapper" class="hidden">
+                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; color: var(--text-muted);">
+                        Нерозпізнані рядки:
+                    </div>
+                    <ul class="unrecognized-list" id="unrecognizedList"></ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Блок результатів опитування -->
+    <section class="results-card hidden" id="resultsSection" aria-live="polite">
+        <div class="results-header">
+            <h2 style="font-size: 1.5rem; font-weight: 800;">Результати опитування</h2>
+            <span class="total-votes-badge" id="totalVotesBadge">Усього голосів: 0</span>
+        </div>
+        <div id="resultsBarsContainer" style="display: flex; flex-direction: column; gap: 12px;"></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px;">
+            <button type="button" class="btn btn-primary" id="copySummaryBtn">
+                📋 Скопіювати підсумок як текст
+            </button>
+            <button type="button" class="btn btn-secondary" id="hideResultsBtn">
+                ← Повернутися до голосування
+            </button>
+        </div>
+    </section>
+
+    <!-- Нижні кнопки дій -->
+    <div class="bottom-controls">
+        <button type="button" class="btn btn-primary" id="showResultsBtn">
+            📊 Показати результати
+        </button>
+        <button type="button" class="btn btn-secondary" id="undoVoteBtn">
+            ↩️ Скасувати останній голос
+        </button>
+        <button type="button" class="btn btn-danger" id="newPollBtn">
+            🔄 Нове опитування
+        </button>
+    </div>
+
+    <!-- Вбудоване підтвердження для «Нове опитування» -->
+    <div id="newPollConfirmBox" class="confirm-box hidden" style="max-width: 650px; margin: 0 auto;">
+        <span style="font-weight: 700;">Очистити всі поточні голоси та почати заново?</span>
+        <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-danger" id="confirmNewPollYes" style="padding: 8px 16px; font-size: 0.95rem;">Так, очистити</button>
+            <button type="button" class="btn btn-secondary" id="confirmNewPollNo" style="padding: 8px 16px; font-size: 0.95rem;">Скасувати</button>
+        </div>
+    </div>
+</div>
+
+<!-- Нижній колонтитул -->
+<footer class="app-footer" id="footerTag">
+    Автор: Неумитий Володимир+Claude
+</footer>
+
+<!-- Оверлей «Дякую!» при дотику -->
+<div class="thank-you-overlay" id="thankYouOverlay" aria-hidden="true">
+    <div class="thank-you-box">
+        <div class="thank-you-text">Дякую!</div>
+    </div>
+</div>
+
+<!-- Модальне вікно швидкого редагування тексту варіанта на екрані -->
+<div class="modal-backdrop" id="inlineEditModal">
+    <div class="modal-dialog" style="max-width: 480px;">
+        <div class="modal-header">
+            <h2 id="inlineEditModalTitle">Редагувати варіант</h2>
+            <button type="button" class="modal-close" id="closeInlineEditBtn" aria-label="Закрити">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="inlineOptionInput">Текст варіанта відповіді:</label>
+                <input type="text" class="form-input" id="inlineOptionInput" maxlength="180">
+            </div>
+            <div style="display: flex; justify-content: space-between; gap: 10px;">
+                <button type="button" class="btn btn-danger" id="inlineDeleteOptionBtn" style="padding: 10px 14px; font-size: 0.95rem;">
+                    Видалити варіант
+                </button>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-secondary" id="cancelInlineEditBtn" style="padding: 10px 16px; font-size: 0.95rem;">Скасувати</button>
+                    <button type="button" class="btn btn-primary" id="saveInlineEditBtn" style="padding: 10px 18px; font-size: 0.95rem;">Зберегти</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальне вікно Налаштувань -->
+<div class="modal-backdrop" id="settingsModal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h2>⚙️ Налаштування опитування</h2>
+            <button type="button" class="modal-close" id="closeSettingsBtn" aria-label="Закрити">&times;</button>
+        </div>
+        <div class="modal-body">
+            <!-- Запитання -->
+            <div class="form-group">
+                <label for="settingsQuestionInput">Запитання:</label>
+                <input type="text" class="form-input" id="settingsQuestionInput" placeholder="Введіть запитання...">
+            </div>
+
+            <!-- Варіанти відповіді -->
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label>Варіанти відповіді (від 2 до 6):</label>
+                    <button type="button" class="icon-btn" id="settingsAddOptionBtn" style="padding: 6px 12px; font-size: 0.9rem;">
+                        + Додати варіант
+                    </button>
+                </div>
+                <div id="settingsOptionsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+            </div>
+
+            <!-- Колір оформлення -->
+            <div class="form-group">
+                <label>Основний колір оформлення:</label>
+                <div class="color-presets" id="colorPresets">
+                    <button type="button" class="color-swatch" data-color="#6F4E37" style="background: #6F4E37;" title="Кавовий"></button>
+                    <button type="button" class="color-swatch" data-color="#1E56A0" style="background: #1E56A0;" title="Класичний синій"></button>
+                    <button type="button" class="color-swatch" data-color="#2E7D32" style="background: #2E7D32;" title="Смарагдовий зелений"></button>
+                    <button type="button" class="color-swatch" data-color="#7B1FA2" style="background: #7B1FA2;" title="Сливовий фіолетовий"></button>
+                    <button type="button" class="color-swatch" data-color="#C62828" style="background: #C62828;" title="Бордовий"></button>
+                    <button type="button" class="color-swatch" data-color="#00695C" style="background: #00695C;" title="Бірюзово-зелений"></button>
+                    <div class="custom-color-wrapper">
+                        <input type="color" id="customColorPicker" value="#6F4E37" style="border: none; width: 32px; height: 32px; cursor: pointer; background: transparent;">
+                        <span style="font-size: 0.9rem; font-weight: 600;">Свій колір</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Підпис внизу -->
+            <div class="form-group">
+                <label for="settingsFooterInput">Підпис у нижньому колонтитулі:</label>
+                <input type="text" class="form-input" id="settingsFooterInput">
+            </div>
+
+            <!-- Експорт / Імпорт / Скидання -->
+            <div class="settings-footer-actions">
+                <button type="button" class="btn btn-secondary" id="exportJsonBtn" style="padding: 10px 14px; font-size: 0.95rem;">
+                    💾 Зберегти налаштування у файл
+                </button>
+                <button type="button" class="btn btn-secondary" id="importJsonBtn" style="padding: 10px 14px; font-size: 0.95rem;">
+                    📂 Відкрити з файлу
+                </button>
+                <input type="file" id="importFileInput" accept=".json,application/json" class="hidden">
+                <button type="button" class="btn btn-danger" id="resetDefaultsBtn" style="padding: 10px 14px; font-size: 0.95rem;">
+                    ↺ Скинути до початкових
+                </button>
+            </div>
+
+            <!-- Вбудоване підтвердження скидання -->
+            <div id="resetConfirmBox" class="confirm-box hidden">
+                <span style="font-weight: 700;">Повернути початкові налаштування та очистити голоси?</span>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-danger" id="confirmResetYes" style="padding: 6px 14px; font-size: 0.9rem;">Так, скинути</button>
+                    <button type="button" class="btn btn-secondary" id="confirmResetNo" style="padding: 6px 14px; font-size: 0.9rem;">Ні</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Контейнер для внутрішніх сповіщень -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+(function() {
+    'use strict';
+
+    // =========================================================================
+    // 1. ПОЧАТКОВІ ПАРАМЕТРИ ТА КОНСТАНТИ
+    // =========================================================================
+    const LETTERS = ['А', 'Б', 'В', 'Г', 'Д', 'Е'];
+    const STORAGE_KEY = 'quick_poll_teacher_v1';
+
+    // Стартові значення за замовчуванням (відповідно до параметрів запиту)
+    const INITIAL_DEFAULTS = {
+        question: 'Який спосіб відстоювання своїх прав Ви вважаєте найдієвішим?',
+        options: [
+            'звернення до суду',
+            'звернення до правоохоронних органів',
+            'звернення до впливових знайомих',
+            'звернення до ЗМІ чи соцмереж',
+            'звернення до ЄСПЛ'
+        ],
+        primaryColor: '#6F4E37', // Кавовий
+        footerTag: 'Автор: Неумитий Володимир+Claude',
+        mode: 'touch'
+    };
+
+    // Робочий стан програми
+    let state = {
+        question: INITIAL_DEFAULTS.question,
+        options: [...INITIAL_DEFAULTS.options],
+        votes: [0, 0, 0, 0, 0],
+        voteHistory: [], // Історія індексів для кнопки «Скасувати останній голос»
+        mode: INITIAL_DEFAULTS.mode,
+        primaryColor: INITIAL_DEFAULTS.primaryColor,
+        footerTag: INITIAL_DEFAULTS.footerTag,
+        showResults: false
+    };
+
+    let editingOptionIndex = -1;
+    let thankYouTimer = null;
+
+    // =========================================================================
+    // 2. БЕЗПЕЧНА РОБОТА З LOCALSTORAGE ТА КОЛЬОРАМИ
+    // =========================================================================
+    function saveState() {
+        try {
+            const payload = {
+                question: state.question,
+                options: state.options,
+                votes: state.votes,
+                voteHistory: state.voteHistory,
+                mode: state.mode,
+                primaryColor: state.primaryColor,
+                footerTag: state.footerTag
+            };
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {
+            // Якщо localStorage заблокований або переповнений — працюємо мовчки без збоїв
+        }
+    }
+
+    function loadState() {
+        try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+
+            if (parsed && typeof parsed === 'object') {
+                if (typeof parsed.question === 'string' && parsed.question.trim()) {
+                    state.question = parsed.question.trim();
+                }
+                if (Array.isArray(parsed.options) && parsed.options.length >= 2 && parsed.options.length <= 6) {
+                    state.options = parsed.options.map(opt => String(opt || '').trim() || 'Варіант');
+                }
+                if (Array.isArray(parsed.votes) && parsed.votes.length === state.options.length) {
+                    state.votes = parsed.votes.map(v => Math.max(0, parseInt(v, 10) || 0));
+                } else {
+                    state.votes = new Array(state.options.length).fill(0);
+                }
+                if (Array.isArray(parsed.voteHistory)) {
+                    state.voteHistory = parsed.voteHistory.filter(idx => Number.isInteger(idx) && idx >= 0 && idx < state.options.length);
+                }
+                if (['touch', 'keys', 'chat'].includes(parsed.mode)) {
+                    state.mode = parsed.mode;
+                }
+                if (typeof parsed.primaryColor === 'string' && /^#[0-9A-Fa-f]{6}$/.test(parsed.primaryColor)) {
+                    state.primaryColor = parsed.primaryColor;
+                }
+                if (typeof parsed.footerTag === 'string') {
+                    state.footerTag = parsed.footerTag;
+                }
+            }
+        } catch (e) {
+            // Ігноруємо помилки читання сховища, залишаємо початкові значення
+        }
+    }
+
+    // Очищення тексту варіанта від зайвих префіксів (А —, Г) тощо) при імпорті чи ініціалізації
+    function cleanOptionPrefix(text) {
+        return String(text || '')
+            .replace(/^[А-ЯA-Z0-9]\s*[—–\-).:]\s*/i, '')
+            .trim();
+    }
+
+    // Генерація гармонійних відтінків з основного кольору
+    function applyThemeColor(hex) {
+        if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) hex = '#6F4E37';
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+
+        // Темніший відтінок для наведення та лідера
+        const darkR = Math.max(0, Math.round(r * 0.72));
+        const darkG = Math.max(0, Math.round(g * 0.72));
+        const darkB = Math.max(0, Math.round(b * 0.72));
+        const darkHex = `#${darkR.toString(16).padStart(2, '0')}${darkG.toString(16).padStart(2, '0')}${darkB.toString(16).padStart(2, '0')}`;
+
+        // Світлий фон (90% білого + 10% основного)
+        const lightR = Math.round(r * 0.1 + 255 * 0.9);
+        const lightG = Math.round(g * 0.1 + 255 * 0.9);
+        const lightB = Math.round(b * 0.1 + 255 * 0.9);
+        const lightHex = `rgb(${lightR}, ${lightG}, ${lightB})`;
+
+        // Колір рамки (25% основного + 75% білого)
+        const borderR = Math.round(r * 0.25 + 255 * 0.75);
+        const borderG = Math.round(g * 0.25 + 255 * 0.75);
+        const borderB = Math.round(b * 0.25 + 255 * 0.75);
+        const borderHex = `rgb(${borderR}, ${borderG}, ${borderB})`;
+
+        const root = document.documentElement;
+        root.style.setProperty('--primary', hex);
+        root.style.setProperty('--primary-dark', darkHex);
+        root.style.setProperty('--primary-light', lightHex);
+        root.style.setProperty('--primary-border', borderHex);
+    }
+
+    // Внутрішнє спливаюче повідомлення (замість alert)
+    function showToast(message) {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = 'toast-message';
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.25s ease';
+            setTimeout(() => toast.remove(), 260);
+        }, 2800);
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    // =========================================================================
+    // 3. ВІДОБРАЖЕННЯ ІНТЕРФЕЙСУ ТА РЕЖИМІВ
+    // =========================================================================
+    function renderAll() {
+        applyThemeColor(state.primaryColor);
+
+        // Запитання та футер
+        const qEl = document.getElementById('questionDisplay');
+        if (document.activeElement !== qEl) {
+            qEl.textContent = state.question;
+        }
+        document.getElementById('footerTag').textContent = state.footerTag;
+
+        // Перемикач режимів
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.mode === state.mode);
+        });
+
+        // Кнопка додавання варіанта (активна, якщо < 6)
+        const quickAddBtn = document.getElementById('quickAddOptionBtn');
+        quickAddBtn.disabled = state.options.length >= 6;
+        quickAddBtn.style.opacity = state.options.length >= 6 ? '0.5' : '1';
+
+        // Статус голосів (у режимі Дотик приховуємо кількість, в інших — показуємо загальну)
+        const totalVotes = state.votes.reduce((sum, n) => sum + n, 0);
+        const statusEl = document.getElementById('votesStatusIndicator');
+        if (state.mode === 'touch') {
+            statusEl.textContent = 'Режим дотику: результати приховані до завершення';
+        } else {
+            statusEl.textContent = `Зараховано голосів: ${totalVotes}`;
+        }
+
+        // Перемикання видимості робочої зони та результатів
+        const workspace = document.getElementById('votingWorkspace');
+        const resultsSection = document.getElementById('resultsSection');
+
+        if (state.showResults) {
+            workspace.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+            renderResults();
+        } else {
+            workspace.classList.remove('hidden');
+            resultsSection.classList.add('hidden');
+
+            document.getElementById('touchModeView').classList.toggle('hidden', state.mode !== 'touch');
+            document.getElementById('keysModeView').classList.toggle('hidden', state.mode !== 'keys');
+            document.getElementById('chatModeView').classList.toggle('hidden', state.mode !== 'chat');
+
+            if (state.mode === 'touch') renderTouchOptions();
+            if (state.mode === 'keys') renderKeysOptions();
+        }
+    }
+
+    // Рендер кнопок для режиму «Дотик»
+    function renderTouchOptions() {
+        const container = document.getElementById('touchModeView');
+        container.innerHTML = '';
+
+        state.options.forEach((optText, idx) => {
+            const letter = LETTERS[idx] || String(idx + 1);
+            const btn = document.createElement('div');
+            btn.className = 'touch-option-btn';
+            btn.setAttribute('role', 'button');
+            btn.setAttribute('tabindex', '0');
+
+            btn.innerHTML = `
+                <div class="option-badge">${letter}</div>
+                <div class="option-content">${escapeHtml(optText)}</div>
+                <button type="button" class="inline-edit-btn" title="Редагувати варіант" aria-label="Редагувати варіант ${letter}">✏️</button>
+            `;
+
+            // Натискання на олівець — редагування, на саму кнопку — голос
+            const editBtn = btn.querySelector('.inline-edit-btn');
+            editBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openInlineOptionEditor(idx);
+            });
+
+            btn.addEventListener('click', () => {
+                castTouchVote(idx);
+            });
+
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    castTouchVote(idx);
+                }
+            });
+
+            container.appendChild(btn);
+        });
+    }
+
+    // Голос у режимі «Дотик» з оверлеєм «Дякую!» на 1 секунду
+    function castTouchVote(index) {
+        if (thankYouTimer) return; // Захист від випадкового подвійного натискання за мілісекунду
+
+        state.votes[index] = (state.votes[index] || 0) + 1;
+        state.voteHistory.push(index);
+        saveState();
+
+        const overlay = document.getElementById('thankYouOverlay');
+        overlay.classList.add('visible');
+        overlay.setAttribute('aria-hidden', 'false');
+
+        thankYouTimer = setTimeout(() => {
+            overlay.classList.remove('visible');
+            overlay.setAttribute('aria-hidden', 'true');
+            thankYouTimer = null;
+        }, 1000);
+    }
+
+    // Рендер карток для режиму «Клавіші»
+    function renderKeysOptions() {
+        const container = document.getElementById('keysModeView');
+        container.innerHTML = '';
+
+        state.options.forEach((optText, idx) => {
+            const letter = LETTERS[idx] || String(idx + 1);
+            const numKey = idx + 1;
+            const currentVotes = state.votes[idx] || 0;
+
+            const card = document.createElement('div');
+            card.className = 'keys-option-card';
+            card.innerHTML = `
+                <div class="keys-card-header">
+                    <div class="option-badge">${letter}</div>
+                    <div class="option-content" style="font-size: 1.15rem;">${escapeHtml(optText)}</div>
+                    <button type="button" class="inline-edit-btn" title="Редагувати варіант">✏️</button>
+                </div>
+                <div class="keys-controls">
+                    <div class="key-hints">
+                        Клавіші: <span class="kbd">${numKey}</span> або <span class="kbd">${letter}</span>
+                    </div>
+                    <div class="count-adjust-group">
+                        <button type="button" class="step-btn minus" aria-label="Зменшити на 1">−</button>
+                        <input type="number" min="0" max="9999" class="vote-number-input" value="${currentVotes}" aria-label="Кількість голосів для варіанта ${letter}">
+                        <button type="button" class="step-btn plus" aria-label="Збільшити на 1">+</button>
+                    </div>
+                </div>
+            `;
+
+            card.querySelector('.inline-edit-btn').addEventListener('click', () => openInlineOptionEditor(idx));
+
+            card.querySelector('.plus').addEventListener('click', () => {
+                state.votes[idx] = (state.votes[idx] || 0) + 1;
+                state.voteHistory.push(idx);
+                saveState();
+                renderAll();
+            });
+
+            card.querySelector('.minus').addEventListener('click', () => {
+                if ((state.votes[idx] || 0) > 0) {
+                    state.votes[idx] -= 1;
+                    // Видаляємо останнє входження цього індексу з історії
+                    const lastPos = state.voteHistory.lastIndexOf(idx);
+                    if (lastPos !== -1) state.voteHistory.splice(lastPos, 1);
+                    saveState();
+                    renderAll();
+                }
+            });
+
+            const numInput = card.querySelector('.vote-number-input');
+            numInput.addEventListener('change', (e) => {
+                const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                state.votes[idx] = val;
+                saveState();
+                renderAll();
+            });
+
+            container.appendChild(card);
+        });
+    }
+
+    // Обробка натискання клавіш клавіатури (1-6 та літери варіантів)
+    document.addEventListener('keydown', (e) => {
+        // Не перехоплюємо, якщо користувач друкує в полі вводу, textarea або редагує запитання
+        const tag = e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
+        if (document.querySelector('.modal-backdrop.open')) return;
+        if (state.mode !== 'keys' || state.showResults) return;
+
+        const key = e.key.toUpperCase();
+        let matchedIdx = -1;
+
+        // Перевірка цифр 1-6
+        if (/^[1-6]$/.test(key)) {
+            const numIdx = parseInt(key, 10) - 1;
+            if (numIdx < state.options.length) matchedIdx = numIdx;
+        } else {
+            // Перевірка українських літер А-Е та відповідних латинських на тій самій клавіші (F, <, D, U, L, T)
+            const latinMap = { 'F': 0, ',': 1, '<': 1, 'D': 2, 'U': 3, 'L': 4, 'T': 5 };
+            const ukrIdx = LETTERS.indexOf(key);
+            if (ukrIdx !== -1 && ukrIdx < state.options.length) {
+                matchedIdx = ukrIdx;
+            } else if (key in latinMap && latinMap[key] < state.options.length) {
+                matchedIdx = latinMap[key];
+            }
+        }
+
+        if (matchedIdx !== -1) {
+            e.preventDefault();
+            state.votes[matchedIdx] = (state.votes[matchedIdx] || 0) + 1;
+            state.voteHistory.push(matchedIdx);
+            saveState();
+            renderAll();
+            showToast(`+1 голос за варіант ${LETTERS[matchedIdx]}`);
+        }
+    });
+
+    // =========================================================================
+    // 4. ПАРСИНГ ВІДПОВІДЕЙ З ЧАТУ ВІДЕОЗУСТРІЧІ
+    // =========================================================================
+    function parseChatText() {
+        const rawText = document.getElementById('chatInput').value;
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+        if (lines.length === 0) {
+            showToast('Вставте текст чату у поле вище.');
+            return;
+        }
+
+        const optionCount = state.options.length;
+        const activeLetters = LETTERS.slice(0, optionCount);
+
+        // Мапа для обліку останньої відповіді кожного автора: authorKey -> { optionIndex, rawLine }
+        const authorVotes = new Map();
+        const anonymousVotes = [];
+        const unrecognizedLines = [];
+        let recognizedLinesCount = 0;
+
+        lines.forEach((line, lineIdx) => {
+            // Видаляємо можливу часову мітку на початку рядка, напр. "14:25:10 " або "[14:25] "
+            let cleaned = line.replace(/^\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s*[-–—]?\s*/, '');
+
+            let author = null;
+            let messagePart = cleaned;
+
+            // Перевіряємо формат "Ім'я Автора: повідомлення" або "Від Ім'я Автора: повідомлення"
+            const colonIdx = cleaned.indexOf(':');
+            if (colonIdx > 0 && colonIdx < 60) {
+                const possibleAuthor = cleaned.slice(0, colonIdx).trim();
+                // Перевіряємо, щоб автор не був просто літерою варіанта типу "А: мій вибір"
+                if (possibleAuthor.length > 1 && !activeLetters.includes(possibleAuthor.toUpperCase())) {
+                    author = possibleAuthor.toLowerCase();
+                    messagePart = cleaned.slice(colonIdx + 1).trim();
+                }
+            }
+
+            // Шукаємо літеру або номер варіанта як окреме слово в повідомленні
+            const matchedOptionIdx = findOptionToken(messagePart, optionCount);
+
+            if (matchedOptionIdx !== -1) {
+                recognizedLinesCount++;
+                if (author) {
+                    // Перезаписуємо — враховується лише остання відповідь цього автора
+                    authorVotes.set(author, matchedOptionIdx);
+                } else {
+                    anonymousVotes.push(matchedOptionIdx);
+                }
+            } else {
+                unrecognizedLines.push(line);
+            }
+        });
+
+        // Підрахунок підсумкових голосів
+        const newVotes = new Array(optionCount).fill(0);
+        const newHistory = [];
+
+        authorVotes.forEach((optIdx) => {
+            newVotes[optIdx]++;
+            newHistory.push(optIdx);
+        });
+
+        anonymousVotes.forEach((optIdx) => {
+            newVotes[optIdx]++;
+            newHistory.push(optIdx);
+        });
+
+        state.votes = newVotes;
+        state.voteHistory = newHistory;
+        saveState();
+
+        // Вивід статистики розпізнавання
+        const statsBox = document.getElementById('chatStatsBox');
+        statsBox.classList.remove('hidden');
+
+        const uniqueAuthorsInfo = authorVotes.size > 0 ? ` (унікальних авторів: ${authorVotes.size})` : '';
+        document.getElementById('recognizedCountText').textContent =
+            `✅ Розпізнано рядків: ${recognizedLinesCount}${uniqueAuthorsInfo}`;
+        document.getElementById('unrecognizedCountText').textContent =
+            `⚠️ Не розпізнано: ${unrecognizedLines.length}`;
+
+        const unrecWrapper = document.getElementById('unrecognizedWrapper');
+        const unrecList = document.getElementById('unrecognizedList');
+        unrecList.innerHTML = '';
+
+        if (unrecognizedLines.length > 0) {
+            unrecWrapper.classList.remove('hidden');
+            unrecognizedLines.forEach(uLine => {
+                const li = document.createElement('li');
+                li.textContent = uLine;
+                unrecList.appendChild(li);
+            });
+        } else {
+            unrecWrapper.classList.add('hidden');
+        }
+
+        renderAll();
+        showToast(`Голоси з чату пораховано! Зараховано: ${newHistory.length}`);
+    }
+
+    // Пошук окремого слова (літери А-Е або цифри 1-6) у тексті повідомлення
+    function findOptionToken(text, optionCount) {
+        if (!text) return -1;
+        // Розбиваємо рядок на окремі слова/токени, ігноруючи розділові знаки навколо них
+        const tokens = text
+            .toUpperCase()
+            .split(/[\s,.;!?()[\]{}"'«»—–\-/\\]+/)
+            .filter(Boolean);
+
+        // Латинські двійники кириличних літер А, В, Е (на випадок розкладки)
+        const homoglyphs = { 'A': 'А', 'B': 'В', 'E': 'Е' };
+
+        for (let token of tokens) {
+            if (homoglyphs[token]) token = homoglyphs[token];
+
+            // Перевірка літери А..Е
+            const letterIdx = LETTERS.indexOf(token);
+            if (letterIdx !== -1 && letterIdx < optionCount) {
+                return letterIdx;
+            }
+
+            // Перевірка цифри 1..6
+            if (/^[1-6]$/.test(token)) {
+                const numIdx = parseInt(token, 10) - 1;
+                if (numIdx < optionCount) {
+                    return numIdx;
+                }
+            }
+        }
+        return -1;
+    }
+
+    // =========================================================================
+    // 5. ВІДОБРАЖЕННЯ РЕЗУЛЬТАТІВ ТА КОПІЮВАННЯ ПІДСУМКУ
+    // =========================================================================
+    function renderResults() {
+        const container = document.getElementById('resultsBarsContainer');
+        container.innerHTML = '';
+
+        const totalVotes = state.votes.reduce((sum, v) => sum + v, 0);
+        const maxVotes = Math.max(...state.votes, 0);
+
+        document.getElementById('totalVotesBadge').textContent = `Усього голосів: ${totalVotes}`;
+
+        state.options.forEach((optText, idx) => {
+            const count = state.votes[idx] || 0;
+            const percent = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+            const isWinner = totalVotes > 0 && count === maxVotes && count > 0;
+            const letter = LETTERS[idx] || String(idx + 1);
+
+            const row = document.createElement('div');
+            row.className = `result-row ${isWinner ? 'winner' : ''}`;
+            row.innerHTML = `
+                <div class="result-row-top">
+                    <div class="result-label-group">
+                        <span class="option-badge" style="min-width: 38px; height: 38px; font-size: 1.1rem;">${letter}</span>
+                        <span>${escapeHtml(optText)}</span>
+                        ${isWinner ? '<span class="winner-tag">Лідер</span>' : ''}
+                    </div>
+                    <div style="white-space: nowrap;">
+                        <strong>${count}</strong> <span style="color: var(--text-muted); font-weight: 600;">(${percent}%)</span>
+                    </div>
+                </div>
+                <div class="bar-track">
+                    <div class="bar-fill" data-target-width="${percent}%"></div>
+                </div>
+            `;
+
+            container.appendChild(row);
+        });
+
+        // Плавна анімація заповнення стовпчиків
+        requestAnimationFrame(() => {
+            setTimeout(() => {
+                container.querySelectorAll('.bar-fill').forEach(bar => {
+                    bar.style.width = bar.dataset.targetWidth;
+                });
+            }, 40);
+        });
+    }
+
+    function copySummaryText() {
+        const totalVotes = state.votes.reduce((sum, v) => sum + v, 0);
+        const lines = [
+            `📊 Результати опитування: «${state.question}»`,
+            ''
+        ];
+
+        state.options.forEach((opt, idx) => {
+            const count = state.votes[idx] || 0;
+            const percent = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+            lines.push(`${LETTERS[idx]}) ${opt} — ${count} гол. (${percent}%)`);
+        });
+
+        lines.push('');
+        lines.push(`Усього голосів: ${totalVotes}`);
+
+        const summary = lines.join('\n');
+
+        // Надійне копіювання через тимчасове textarea + execCommand
+        const tempArea = document.createElement('textarea');
+        tempArea.value = summary;
+        tempArea.style.position = 'fixed';
+        tempArea.style.opacity = '0';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+
+        try {
+            document.execCommand('copy');
+            showToast('Підсумок опитування скопійовано у буфер обміну!');
+        } catch (err) {
+            showToast('Не вдалося скопіювати автоматично.');
+        } finally {
+            document.body.removeChild(tempArea);
+        }
+    }
+
+    // =========================================================================
+    // 6. РЕДАГУВАННЯ НА ЕКРАНІ ТА ПАНЕЛЬ НАЛАШТУВАНЬ
+    // =========================================================================
+    // Пряме редагування запитання на екрані
+    const questionDisplay = document.getElementById('questionDisplay');
+    questionDisplay.addEventListener('blur', () => {
+        const newText = questionDisplay.textContent.trim();
+        if (newText) {
+            state.question = newText;
+            saveState();
+        } else {
+            questionDisplay.textContent = state.question;
+        }
+    });
+
+    questionDisplay.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            questionDisplay.blur();
+        }
+    });
+
+    // Швидке додавання варіанта прямо з головного екрана
+    document.getElementById('quickAddOptionBtn').addEventListener('click', () => {
+        if (state.options.length >= 6) return;
+        const nextNum = state.options.length + 1;
+        state.options.push(`Варіант ${nextNum}`);
+        state.votes.push(0);
+        saveState();
+        renderAll();
+        openInlineOptionEditor(state.options.length - 1);
+    });
+
+    // Модальне вікно швидкого редагування окремого варіанта
+    function openInlineOptionEditor(idx) {
+        editingOptionIndex = idx;
+        const modal = document.getElementById('inlineEditModal');
+        document.getElementById('inlineEditModalTitle').textContent = `Редагувати варіант ${LETTERS[idx]}`;
+        const input = document.getElementById('inlineOptionInput');
+        input.value = state.options[idx];
+
+        const delBtn = document.getElementById('inlineDeleteOptionBtn');
+        delBtn.style.display = state.options.length > 2 ? 'inline-flex' : 'none';
+
+        modal.classList.add('open');
+        input.focus();
+        input.select();
+    }
+
+    function closeInlineOptionEditor() {
+        document.getElementById('inlineEditModal').classList.remove('open');
+        editingOptionIndex = -1;
+    }
+
+    document.getElementById('saveInlineEditBtn').addEventListener('click', () => {
+        if (editingOptionIndex === -1) return;
+        const val = document.getElementById('inlineOptionInput').value.trim();
+        if (val) {
+            state.options[editingOptionIndex] = val;
+            saveState();
+            renderAll();
+        }
+        closeInlineOptionEditor();
+    });
+
+    document.getElementById('inlineOptionInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('saveInlineEditBtn').click();
+        }
+    });
+
+    document.getElementById('inlineDeleteOptionBtn').addEventListener('click', () => {
+        if (editingOptionIndex === -1 || state.options.length <= 2) return;
+        state.options.splice(editingOptionIndex, 1);
+        state.votes.splice(editingOptionIndex, 1);
+        state.voteHistory = [];
+        saveState();
+        renderAll();
+        closeInlineOptionEditor();
+        showToast('Варіант видалено');
+    });
+
+    document.getElementById('closeInlineEditBtn').addEventListener('click', closeInlineOptionEditor);
+    document.getElementById('cancelInlineEditBtn').addEventListener('click', closeInlineOptionEditor);
+
+    // Панель Налаштувань
+    function openSettingsModal() {
+        document.getElementById('settingsQuestionInput').value = state.question;
+        document.getElementById('settingsFooterInput').value = state.footerTag;
+        document.getElementById('customColorPicker').value = state.primaryColor;
+        document.getElementById('resetConfirmBox').classList.add('hidden');
+
+        updateColorSwatchesUI();
+        renderSettingsOptionsList();
+
+        document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function renderSettingsOptionsList() {
+        const list = document.getElementById('settingsOptionsList');
+        list.innerHTML = '';
+
+        state.options.forEach((optText, idx) => {
+            const row = document.createElement('div');
+            row.className = 'settings-option-row';
+            row.innerHTML = `
+                <div class="settings-letter-tag">${LETTERS[idx]}</div>
+                <input type="text" class="form-input" value="${escapeHtml(optText)}" placeholder="Текст варіанта...">
+                ${state.options.length > 2 ? '<button type="button" class="btn btn-danger" style="padding: 10px 14px;" title="Видалити">✕</button>' : ''}
+            `;
+
+            const input = row.querySelector('input');
+            input.addEventListener('input', (e) => {
+                state.options[idx] = e.target.value;
+                saveState();
+                renderAll();
+            });
+
+            const delBtn = row.querySelector('button');
+            if (delBtn) {
+                delBtn.addEventListener('click', () => {
+                    if (state.options.length <= 2) return;
+                    state.options.splice(idx, 1);
+                    state.votes.splice(idx, 1);
+                    state.voteHistory = [];
+                    saveState();
+                    renderSettingsOptionsList();
+                    renderAll();
+                });
+            }
+
+            list.appendChild(row);
+        });
+
+        const addBtn = document.getElementById('settingsAddOptionBtn');
+        addBtn.disabled = state.options.length >= 6;
+        addBtn.style.opacity = state.options.length >= 6 ? '0.5' : '1';
+    }
+
+    function updateColorSwatchesUI() {
+        document.querySelectorAll('.color-swatch').forEach(swatch => {
+            swatch.classList.toggle('active', swatch.dataset.color.toUpperCase() === state.primaryColor.toUpperCase());
+        });
+    }
+
+    // Живе оновлення налаштувань без перезавантаження
+    document.getElementById('settingsQuestionInput').addEventListener('input', (e) => {
+        state.question = e.target.value || 'Запитання опитування';
+        saveState();
+        renderAll();
+    });
+
+    document.getElementById('settingsFooterInput').addEventListener('input', (e) => {
+        state.footerTag = e.target.value;
+        saveState();
+        renderAll();
+    });
+
+    document.getElementById('settingsAddOptionBtn').addEventListener('click', () => {
+        if (state.options.length >= 6) return;
+        state.options.push(`Варіант ${state.options.length + 1}`);
+        state.votes.push(0);
+        saveState();
+        renderSettingsOptionsList();
+        renderAll();
+    });
+
+    document.querySelectorAll('.color-swatch').forEach(swatch => {
+        swatch.addEventListener('click', () => {
+            state.primaryColor = swatch.dataset.color;
+            document.getElementById('customColorPicker').value = state.primaryColor;
+            updateColorSwatchesUI();
+            saveState();
+            renderAll();
+        });
+    });
+
+    document.getElementById('customColorPicker').addEventListener('input', (e) => {
+        state.primaryColor = e.target.value;
+        updateColorSwatchesUI();
+        saveState();
+        renderAll();
+    });
+
+    // Експорт налаштувань у JSON
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const exportData = {
+            app: 'Швидке опитування',
+            version: 1,
+            question: state.question,
+            options: state.options,
+            primaryColor: state.primaryColor,
+            footerTag: state.footerTag,
+            mode: state.mode
+        };
+        const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'shvydke-opytuvannya.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Файл налаштувань збережено!');
+    });
+
+    // Імпорт налаштувань з JSON
+    document.getElementById('importJsonBtn').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+    });
+
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const data = JSON.parse(event.target.result);
+                if (!data || !Array.isArray(data.options) || data.options.length < 2 || data.options.length > 6) {
+                    showToast('Помилка: файл не містить коректних варіантів (від 2 до 6).');
+                    return;
+                }
+                state.question = (typeof data.question === 'string' && data.question.trim()) ? data.question.trim() : INITIAL_DEFAULTS.question;
+                state.options = data.options.map(o => cleanOptionPrefix(o) || 'Варіант');
+                state.votes = new Array(state.options.length).fill(0);
+                state.voteHistory = [];
+                state.showResults = false;
+
+                if (typeof data.primaryColor === 'string' && /^#[0-9A-Fa-f]{6}$/.test(data.primaryColor)) {
+                    state.primaryColor = data.primaryColor;
+                }
+                if (typeof data.footerTag === 'string') {
+                    state.footerTag = data.footerTag;
+                }
+                if (['touch', 'keys', 'chat'].includes(data.mode)) {
+                    state.mode = data.mode;
+                }
+
+                saveState();
+                openSettingsModal();
+                renderAll();
+                showToast('Налаштування успішно завантажено з файлу!');
+            } catch (err) {
+                showToast('Помилка читання JSON-файлу.');
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+    });
+
+    // Скидання до початкових параметрів із підтвердженням усередині панелі
+    document.getElementById('resetDefaultsBtn').addEventListener('click', () => {
+        document.getElementById('resetConfirmBox').classList.remove('hidden');
+    });
+
+    document.getElementById('confirmResetNo').addEventListener('click', () => {
+        document.getElementById('resetConfirmBox').classList.add('hidden');
+    });
+
+    document.getElementById('confirmResetYes').addEventListener('click', () => {
+        state = {
+            question: INITIAL_DEFAULTS.question,
+            options: [...INITIAL_DEFAULTS.options],
+            votes: new Array(INITIAL_DEFAULTS.options.length).fill(0),
+            voteHistory: [],
+            mode: INITIAL_DEFAULTS.mode,
+            primaryColor: INITIAL_DEFAULTS.primaryColor,
+            footerTag: INITIAL_DEFAULTS.footerTag,
+            showResults: false
+        };
+        saveState();
+        document.getElementById('resetConfirmBox').classList.add('hidden');
+        openSettingsModal();
+        renderAll();
+        showToast('Повернуто початкові параметри.');
+    });
+
+    // =========================================================================
+    // 7. ОБРОБНИКИ ОСНОВНИХ КНОПОК ТА ПОВНОЕКРАННОГО РЕЖИМУ
+    // =========================================================================
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            state.mode = btn.dataset.mode;
+            state.showResults = false;
+            saveState();
+            renderAll();
+        });
+    });
+
+    document.getElementById('showResultsBtn').addEventListener('click', () => {
+        state.showResults = true;
+        renderAll();
+    });
+
+    document.getElementById('hideResultsBtn').addEventListener('click', () => {
+        state.showResults = false;
+        renderAll();
+    });
+
+    document.getElementById('undoVoteBtn').addEventListener('click', () => {
+        if (state.voteHistory.length === 0) {
+            showToast('Немає голосів для скасування.');
+            return;
+        }
+        const lastIdx = state.voteHistory.pop();
+        if (typeof lastIdx === 'number' && state.votes[lastIdx] > 0) {
+            state.votes[lastIdx] -= 1;
+        }
+        saveState();
+        renderAll();
+        showToast(`Скасовано останній голос (${LETTERS[lastIdx]})`);
+    });
+
+    // Кнопка «Нове опитування» з підтвердженням на сторінці
+    document.getElementById('newPollBtn').addEventListener('click', () => {
+        document.getElementById('newPollConfirmBox').classList.remove('hidden');
+    });
+
+    document.getElementById('confirmNewPollNo').addEventListener('click', () => {
+        document.getElementById('newPollConfirmBox').classList.add('hidden');
+    });
+
+    document.getElementById('confirmNewPollYes').addEventListener('click', () => {
+        state.votes = new Array(state.options.length).fill(0);
+        state.voteHistory = [];
+        state.showResults = false;
+        document.getElementById('chatInput').value = '';
+        document.getElementById('chatStatsBox').classList.add('hidden');
+        document.getElementById('newPollConfirmBox').classList.add('hidden');
+        saveState();
+        renderAll();
+        showToast('Голоси очищено. Можна починати нове опитування!');
+    });
+
+    document.getElementById('copySummaryBtn').addEventListener('click', copySummaryText);
+    document.getElementById('parseChatBtn').addEventListener('click', parseChatText);
+    document.getElementById('clearChatBtn').addEventListener('click', () => {
+        document.getElementById('chatInput').value = '';
+        document.getElementById('chatStatsBox').classList.add('hidden');
+    });
+
+    document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.remove('open');
+    });
+
+    // Закриття модальних вікон при кліку на фон
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) {
+                backdrop.classList.remove('open');
+            }
+        });
+    });
+
+    // Повноекранний режим
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {
+                showToast('Браузер обмежив повноекранний режим.');
+            });
+        } else {
+            document.exitFullscreen().catch(() => {});
+        }
+    });
+
+    // Ініціалізація при завантаженні сторінки
+    loadState();
+    renderAll();
+})();
+</script>
+</body>
+</html>

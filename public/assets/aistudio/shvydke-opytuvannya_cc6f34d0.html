@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Швидке опитування</title>
+<style>
+:root{--c:#6f4e37;--soft:color-mix(in srgb,var(--c) 11%,#fff);--bg:color-mix(in srgb,var(--c) 4%,#fff);--line:color-mix(in srgb,var(--c) 30%,#fff);--ink:#1c1917;--mut:#57534e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:clamp(16px,1.5vw,21px)/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.7rem clamp(.8rem,3vw,2rem);background:var(--c);color:#fff}
+header h1{margin:0;font-size:1.3em}
+.hb{display:flex;flex-wrap:wrap;gap:.5rem}
+main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:clamp(.8rem,2vw,1.6rem);display:flex;flex-direction:column;gap:1rem}
+.btn{font:inherit;font-weight:600;min-height:48px;padding:.5em 1.1em;border-radius:12px;border:2px solid var(--c);background:#fff;color:var(--c);cursor:pointer}
+.btn.pri{background:var(--c);color:#fff}
+header .btn{border-color:#fff;background:transparent;color:#fff}
+.btn:hover{filter:brightness(.94)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:clamp(.8rem,2vw,1.4rem)}
+.seg{display:flex;gap:.4rem;background:var(--soft);padding:.35rem;border-radius:16px}
+.seg button{flex:1;font:inherit;font-weight:700;min-height:52px;border:0;border-radius:12px;background:transparent;color:var(--c);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--c);color:#fff}
+textarea,input[type=text],input:not([type]),input[type=number]{font:inherit;width:100%;border:2px solid var(--line);border-radius:10px;padding:.5em .7em;color:var(--ink);background:#fff}
+#q{font-size:clamp(26px,4.4vw,54px);font-weight:700;line-height:1.2;border-color:transparent;resize:none;overflow:hidden;padding:.2em .3em}
+#q:hover,#q:focus{border-color:var(--line)}
+.erow{display:flex;gap:.5rem;align-items:center;margin:.4rem 0}
+.erow input{flex:1}
+.bd{flex:none;display:inline-grid;place-items:center;width:2em;height:2em;border-radius:50%;background:var(--c);color:#fff;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:clamp(.7rem,2vw,1.2rem)}
+.opt{display:flex;align-items:center;gap:.8em;min-height:clamp(100px,18vh,200px);padding:.8em 1em;font:inherit;font-size:clamp(22px,3.2vw,42px);font-weight:700;text-align:left;border:3px solid var(--c);border-radius:20px;background:var(--soft);color:var(--ink);cursor:pointer}
+.opt:active{background:var(--c);color:#fff}
+.opt .bd{font-size:1.1em}
+.krow{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:.6rem;align-items:center;margin:.5rem 0;font-size:1.15em}
+.krow input{width:6.5em}
+.hint{color:var(--mut);margin:0 0 .5rem}
+#chat{min-height:34vh;font-size:1em}
+.info{margin-top:.7rem}
+.info ul{max-height:22vh;overflow:auto;margin:.3rem 0;padding-left:1.3em;color:#7f1d1d}
+.bar{display:flex;flex-wrap:wrap;gap:.7rem}
+.bar .btn{flex:1 1 220px;font-size:1.1em}
+#stat{font-weight:700;color:var(--c)}
+.row{margin:.9rem 0}
+.top{display:flex;justify-content:space-between;gap:1rem;font-size:1.15em;margin-bottom:.3rem}
+.lb{display:flex;align-items:center;gap:.6em}
+.tr{height:clamp(30px,4.5vw,52px);border-radius:10px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
+.fl{height:100%;width:0;background:color-mix(in srgb,var(--c) 50%,#fff);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.lead .fl{background:var(--c)}
+.lead .top{font-weight:800}
+.tot{font-size:1.2em;font-weight:700;margin:.5rem 0 1rem}
+h2{margin:.2em 0 .4em;font-size:1.3em}
+footer{padding:1rem;text-align:center;color:var(--mut);font-size:.9em}
+.ov{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--c);color:#fff;font-size:clamp(48px,12vw,150px);font-weight:800}
+.ov[hidden],.modal[hidden]{display:none}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:1rem}
+#dlg{z-index:60}
+.panel{background:#fff;border-radius:18px;padding:1.2rem;width:min(680px,100%);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:.8rem}
+.panel.sm{width:min(480px,100%)}
+.ph{display:flex;justify-content:space-between;align-items:center}
+.acts{display:flex;flex-wrap:wrap;gap:.6rem}
+.pre{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.sw{width:48px;height:48px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #888;cursor:pointer}
+.sw[aria-pressed=true]{box-shadow:0 0 0 4px #000}
+input[type=color]{width:56px;height:48px;padding:0;border:none;background:none;cursor:pointer}
+label{display:flex;flex-direction:column;gap:.3rem;font-weight:600}
+#toast{position:fixed;left:50%;bottom:1.2rem;transform:translate(-50%,150%);background:#1c1917;color:#fff;padding:.8em 1.3em;border-radius:12px;z-index:70;transition:transform .25s;max-width:92vw}
+#toast.show{transform:translate(-50%,0)}
+@media(max-width:600px){.krow{grid-template-columns:auto 1fr auto}.krow input{grid-column:1/3}}
+@media(prefers-reduced-motion:reduce){.fl,#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Швидке опитування</h1>
+  <div class="hb">
+    <button class="btn" id="bEdit">✎ Редагувати варіанти</button>
+    <button class="btn" id="bSet">⚙ Налаштування</button>
+    <button class="btn" id="bFs">⛶ Повний екран</button>
+  </div>
+</header>
+<main>
+  <div class="seg" id="seg" role="group" aria-label="Спосіб збирання голосів"></div>
+  <section class="card">
+    <textarea id="q" rows="2" aria-label="Запитання"></textarea>
+    <div id="optEdit" hidden></div>
+  </section>
+  <section class="card" id="area"></section>
+  <div id="stat"></div>
+  <div class="bar">
+    <button class="btn pri" id="bRes">Показати результати</button>
+    <button class="btn" id="bUndo">Скасувати останній голос</button>
+    <button class="btn" id="bNew">Нове опитування</button>
+  </div>
+  <section class="card" id="res" hidden></section>
+</main>
+<footer id="tag"></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="ov" id="ov" hidden role="status">Дякую!</div>
+
+<div class="modal" id="set" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="stt">
+    <div class="ph"><h2 id="stt">Налаштування</h2><button class="btn" id="sClose">Закрити</button></div>
+    <label>Запитання<textarea id="setQ" rows="2"></textarea></label>
+    <div><b>Варіанти відповіді (від 2 до 6)</b><div id="setOpts"></div></div>
+    <div><b>Основний колір</b><div class="pre" id="pre"></div></div>
+    <label style="flex-direction:row;align-items:center;gap:.8rem">Свій колір <input type="color" id="cc"></label>
+    <label>Підпис унизу<input id="setTag" maxlength="120"></label>
+    <div class="acts">
+      <button class="btn" id="fSave">Зберегти налаштування у файл</button>
+      <button class="btn" id="fOpen">Відкрити з файлу</button>
+      <button class="btn" id="fReset">Скинути до початкових</button>
+    </div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+</div>
+<div class="modal" id="dlg" hidden>
+  <div class="panel sm" role="alertdialog" aria-modal="true">
+    <p id="dmsg" style="margin:0;font-size:1.15em"></p>
+    <div class="acts"><button class="btn pri" id="dyes">Так</button><button class="btn" id="dno">Скасувати</button></div>
+  </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const L=['А','Б','В','Г','Д','Е'],LET='абвгде',LOOK={a:0,b:2,e:5};
+const PRE=[['кавовий','#6f4e37'],['бірюзовий','#0e8a96'],['синій','#2457c5'],['зелений','#2e7d32'],['бордовий','#8e2740'],['фіолетовий','#6a3fb5'],['помаранчевий','#b85c00'],['графітовий','#37474f']];
+function toHex(v){v=String(v||'').trim().toLowerCase();const p=PRE.find(x=>x[0]===v);if(p)return p[1];if(/^#[0-9a-f]{6}$/.test(v))return v;if(/^#[0-9a-f]{3}$/.test(v))return '#'+[...v.slice(1)].map(c=>c+c).join('');return null}
+/* Стартові значення першого запуску */
+const DEF={question:"Який спосіб розв'язання системи рівнянь вам зручніший?",options:['графічний','підстановки','додавання'],color:toHex('кавовий'),tag:'Автор: Неумитий Володимир+Claude',mode:'touch'};
+const KEY='quickPoll.v1';
+const zeros=n=>Array(n).fill(0);
+const fresh=()=>({question:DEF.question,options:DEF.options.slice(),color:DEF.color,tag:DEF.tag,mode:DEF.mode,votes:zeros(DEF.options.length),hist:[]});
+function norm(o,base){
+  const s={...base};
+  if(o&&typeof o==='object'){
+    if(typeof o.question==='string')s.question=o.question;
+    if(Array.isArray(o.options)&&o.options.length>=2&&o.options.length<=6)s.options=o.options.map(String);
+    if(typeof o.color==='string'&&toHex(o.color))s.color=toHex(o.color);
+    if(typeof o.tag==='string')s.tag=o.tag;
+    if(['touch','keys','chat'].includes(o.mode))s.mode=o.mode;
+  }
+  return s;
+}
+let S=fresh(),showRes=false,editing=false,chatText='',lock=false,lastParse=null,onYes=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+(function load(){
+  let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}
+  if(!raw)return;
+  try{
+    const o=JSON.parse(raw),s=norm(o,S),n=s.options.length;
+    const ok=Array.isArray(o.votes)&&o.votes.length===n&&o.votes.every(x=>Number.isInteger(x)&&x>=0);
+    s.votes=ok?o.votes:zeros(n);
+    s.hist=ok&&Array.isArray(o.hist)?o.hist.filter(d=>Array.isArray(d)&&d.length===n&&d.every(Number.isInteger)):[];
+    S=s;
+  }catch(e){}
+})();
+const sum=()=>S.votes.reduce((a,b)=>a+b,0);
+const lab=i=>S.options[i].trim()||'(без назви)';
+const pct=i=>{const t=sum();return t?Math.round(S.votes[i]/t*100):0};
+
+/* Тема */
+function strong(hex){let c=[1,3,5].map(i=>parseInt(hex.substr(i,2),16));const lum=a=>(.2126*a[0]+.7152*a[1]+.0722*a[2])/255;let g=0;while(lum(c)>.4&&g++<30)c=c.map(x=>Math.round(x*.92));return '#'+c.map(x=>x.toString(16).padStart(2,'0')).join('')}
+function applyTheme(){document.documentElement.style.setProperty('--c',strong(S.color));$('cc').value=S.color;renderPresets()}
+function renderPresets(){const b=$('pre');b.innerHTML='';PRE.forEach(([n,hx])=>{const s=h('button','sw');s.style.background=hx;s.title=n;s.setAttribute('aria-label',n);s.setAttribute('aria-pressed',S.color===hx);s.onclick=()=>{S.color=hx;save();applyTheme()};b.append(s)})}
+
+/* Повідомлення й підтвердження */
+let tt;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
+function ask(msg,yes){$('dmsg').textContent=msg;onYes=yes;$('dlg').hidden=false;$('dyes').focus()}
+$('dyes').onclick=()=>{$('dlg').hidden=true;const f=onYes;onYes=null;if(f)f()};
+$('dno').onclick=()=>{$('dlg').hidden=true;onYes=null};
+
+/* Голоси */
+function addVotes(d){if(!d.some(x=>x>0))return;d.forEach((n,i)=>S.votes[i]+=n);S.hist.push(d);if(S.hist.length>500)S.hist.shift();save();update()}
+function vote(i,n=1){const d=zeros(S.options.length);d[i]=n;addVotes(d)}
+function undo(){const d=S.hist.pop();if(!d){toast('Немає голосів, які можна скасувати');return}d.forEach((n,i)=>S.votes[i]-=n);save();update();toast('Останній голос скасовано')}
+function touchVote(i){if(lock)return;lock=true;vote(i);showRes=false;update();$('ov').hidden=false;setTimeout(()=>{$('ov').hidden=true;lock=false},1000)}
+
+/* Розбір чату */
+function idx(t){t=t.toLowerCase();if(/^[1-6]$/.test(t))return +t-1;if(t.length!==1)return -1;let j=LET.indexOf(t);if(j<0&&t in LOOK)j=LOOK[t];return j}
+function parseChat(text){
+  const n=S.options.length,by=new Map(),loose=[],bad=[];let ok=0,rep=0;
+  text.split(/\r?\n/).forEach(raw=>{
+    let line=raw.trim();if(!line)return;
+    line=line.replace(/^\[?\d{1,2}[:.]\d{2}(?::\d{2})?\]?\s*/,'');
+    let author=null,msg=line;
+    const m=line.match(/^([^:]{1,60}?)\s*:\s*(.*)$/);
+    if(m){author=m[1].replace(/^(from|від)\s+/i,'').replace(/\s+(to|кому)\s+.*$/i,'').trim().toLowerCase()||null;msg=m[2]}
+    const hits=new Set();
+    msg.split(/[^\p{L}\p{N}]+/u).filter(Boolean).forEach(t=>{const k=idx(t);if(k>=0&&k<n)hits.add(k)});
+    if(hits.size!==1){bad.push(raw.trim()+(hits.size>1?'  (кілька варіантів)':''));return}
+    const k=[...hits][0];ok++;
+    if(author){if(by.has(author))rep++;by.set(author,k)}else loose.push(k);
+  });
+  const counts=zeros(n);[...by.values(),...loose].forEach(k=>counts[k]++);
+  return{counts,ok,bad,rep,total:counts.reduce((a,b)=>a+b,0)};
+}
+
+/* Відображення */
+function renderSeg(){
+  const b=$('seg');b.innerHTML='';
+  [['touch','Дотик'],['keys','Клавіші'],['chat','З чату']].forEach(([m,t])=>{
+    const x=h('button',null,t);x.setAttribute('aria-pressed',S.mode===m);
+    x.onclick=()=>{S.mode=m;save();renderMain()};b.append(x);
+  });
+}
+function renderArea(){
+  const a=$('area');a.innerHTML='';a.className='card'+(S.mode==='touch'?' grid':'');
+  if(S.mode==='touch'){
+    S.options.forEach((o,i)=>{const b=h('button','opt');b.append(h('span','bd',L[i]),h('span',null,lab(i)));b.onclick=()=>touchVote(i);a.append(b)});
+  }else if(S.mode==='keys'){
+    a.append(h('p','hint',`Натискайте клавіші 1–${S.options.length} або літери ${L.slice(0,S.options.length).join(', ')}: кожне натискання — один голос. Або введіть число голосів.`));
+    S.options.forEach((o,i)=>{
+      const r=h('div','krow'),inp=document.createElement('input');
+      inp.type='number';inp.min='1';inp.max='9999';inp.placeholder='Число';inp.setAttribute('aria-label','Число голосів для '+L[i]);
+      const plus=h('button','btn pri','+1'),add=h('button','btn','Додати');
+      const addN=()=>{const v=parseInt(inp.value,10);if(!(v>0)){toast('Введіть число голосів більше за нуль');return}vote(i,Math.min(v,9999));toast(`+${Math.min(v,9999)} до ${L[i]}`);inp.value=''};
+      plus.onclick=()=>{vote(i);toast('+1 голос: '+L[i])};add.onclick=addN;inp.onkeydown=e=>{if(e.key==='Enter')addN()};
+      r.append(h('span','bd',L[i]),h('span',null,lab(i)),plus,inp,add);a.append(r);
+    });
+  }else{
+    a.append(h('p','hint','Вставте скопійований текст чату. Інструмент шукає в кожному рядку літеру чи номер варіанта окремим словом; від кожного автора враховується остання відповідь.'));
+    const ta=h('textarea');ta.id='chat';ta.value=chatText;ta.placeholder='Ірина: А\nПетро: 2\nОлена: б';
+    const info=h('div','info'),btn=h('button','btn pri','Додати голоси з чату');btn.style.marginTop='.7rem';
+    const refresh=()=>{
+      chatText=ta.value;const r=parseChat(chatText);lastParse=r;info.innerHTML='';
+      info.append(h('div',null,`Розпізнано рядків: ${r.ok}. Не розпізнано: ${r.bad.length}. Замінено повторних відповідей: ${r.rep}. Буде додано голосів: ${r.total}.`));
+      if(r.bad.length){info.append(h('div',null,'Нерозпізнані рядки:'));const ul=h('ul');r.bad.slice(0,50).forEach(x=>ul.append(h('li',null,x)));if(r.bad.length>50)ul.append(h('li',null,`…і ще ${r.bad.length-50}`));info.append(ul)}
+    };
+    ta.oninput=refresh;
+    btn.onclick=()=>{const r=lastParse;if(!r||!r.total){toast('Немає розпізнаних голосів');return}addVotes(r.counts);toast('Додано голосів: '+r.total);ta.value='';refresh()};
+    a.append(ta,btn,info);refresh();
+  }
+}
+function setResBtn(){$('bRes').textContent=showRes?'Сховати результати':'Показати результати'}
+function renderStatus(){const s=$('stat');s.hidden=S.mode==='touch';s.textContent='Зараховано голосів: '+sum()}
+function renderResults(){
+  const r=$('res');r.hidden=!showRes;if(!showRes){r.innerHTML='';return}
+  const n=S.options.length;
+  if(r.querySelectorAll('.row').length!==n){
+    r.innerHTML='';r.append(h('h2',null,'Результати'));
+    for(let i=0;i<n;i++){const row=h('div','row'),top=h('div','top'),lb=h('div','lb'),nm=h('div','nm'),tr=h('div','tr');tr.append(h('div','fl'));lb.append(h('span','bd',L[i]),h('span','tx'));top.append(lb,nm);row.append(top,tr);r.append(row)}
+    r.append(h('div','tot'));const c=h('button','btn pri','Скопіювати підсумок як текст');c.onclick=async()=>{toast(await copyText(summary())?'Підсумок скопійовано':'Не вдалося скопіювати')};r.append(c);
+    void r.offsetWidth;
+  }
+  const max=Math.max(...S.votes);
+  r.querySelectorAll('.row').forEach((row,i)=>{
+    row.classList.toggle('lead',max>0&&S.votes[i]===max);
+    row.querySelector('.tx').textContent=(max>0&&S.votes[i]===max?'★ ':'')+lab(i);
+    row.querySelector('.nm').textContent=`${S.votes[i]} · ${pct(i)}%`;
+    row.querySelector('.fl').style.width=pct(i)+'%';
+  });
+  r.querySelector('.tot').textContent='Разом голосів: '+sum();
+}
+function update(){renderStatus();renderResults();setResBtn()}
+function renderMain(){renderSeg();renderArea();update()}
+function summary(){return [S.question,'',...S.options.map((o,i)=>`${L[i]} — ${lab(i)}: ${S.votes[i]} (${pct(i)}%)`),'','Разом голосів: '+sum()].join('\n')}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){
+    try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e2){return false}
+  }
+}
+
+/* Редактор запитання й варіантів */
+const fit=el=>{el.style.height='auto';el.style.height=el.scrollHeight+'px'};
+function syncEditors(except){[$('optEdit'),$('setOpts')].forEach(b=>{if(b!==except)b.querySelectorAll('input').forEach((x,i)=>{x.value=S.options[i]??''})})}
+function buildEditor(box){
+  box.innerHTML='';
+  S.options.forEach((o,i)=>{
+    const row=h('div','erow'),inp=document.createElement('input');
+    inp.value=o;inp.maxLength=120;inp.setAttribute('aria-label','Варіант '+L[i]);
+    inp.oninput=()=>{S.options[i]=inp.value;save();renderArea();update();syncEditors(box)};
+    const del=h('button','btn','✕');del.setAttribute('aria-label','Видалити варіант '+L[i]);del.disabled=S.options.length<=2;
+    del.onclick=()=>{
+      const go=()=>{S.options.splice(i,1);S.votes.splice(i,1);S.hist=S.hist.map(d=>{d=d.slice();d.splice(i,1);return d}).filter(d=>d.some(x=>x>0));save();renderEditors();renderMain()};
+      S.votes[i]>0?ask(`Видалити варіант ${L[i]}? Його голоси (${S.votes[i]}) буде втрачено.`,go):go();
+    };
+    row.append(h('span','bd',L[i]),inp,del);box.append(row);
+  });
+  const add=h('button','btn','+ Додати варіант');add.disabled=S.options.length>=6;
+  add.onclick=()=>{S.options.push('Новий варіант');S.votes.push(0);S.hist.forEach(d=>d.push(0));save();renderEditors();renderMain();const ins=box.querySelectorAll('input');ins[ins.length-1].focus();ins[ins.length-1].select()};
+  box.append(add);
+}
+function renderEditors(){buildEditor($('optEdit'));buildEditor($('setOpts'))}
+function setQuestion(v,src){S.question=v;save();if(src!==$('q')){$('q').value=v;fit($('q'))}if(src!==$('setQ'))$('setQ').value=v}
+$('q').oninput=e=>{setQuestion(e.target.value,e.target);fit(e.target)};
+$('setQ').oninput=e=>setQuestion(e.target.value,e.target);
+$('setTag').oninput=e=>{S.tag=e.target.value;save();renderTag()};
+$('cc').oninput=e=>{S.color=e.target.value;save();applyTheme()};
+function renderTag(){$('tag').textContent=S.tag;$('tag').hidden=!S.tag.trim()}
+$('bEdit').onclick=()=>{editing=!editing;$('optEdit').hidden=!editing;$('bEdit').textContent=editing?'✔ Готово':'✎ Редагувати варіанти';if(editing)renderEditors()};
+
+/* Кнопки дій */
+$('bRes').onclick=()=>{showRes=!showRes;$('res').innerHTML='';update()};
+$('bUndo').onclick=undo;
+$('bNew').onclick=()=>ask('Почати нове опитування? Голоси буде очищено, запитання й варіанти залишаться — за потреби змініть їх.',()=>{
+  S.votes=zeros(S.options.length);S.hist=[];chatText='';showRes=false;save();renderMain();toast('Нове опитування розпочато');$('q').focus();
+});
+
+/* Повний екран */
+function fs(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>toast('Повноекранний режим недоступний'))}catch(e){toast('Повноекранний режим недоступний у цьому браузері')}}
+$('bFs').onclick=fs;
+document.addEventListener('fullscreenchange',()=>{$('bFs').textContent=document.fullscreenElement?'⛶ Вийти з повного екрана':'⛶ Повний екран'});
+
+/* Налаштування */
+function openSet(){$('setQ').value=S.question;$('setTag').value=S.tag;buildEditor($('setOpts'));renderPresets();$('cc').value=S.color;$('set').hidden=false;$('sClose').focus()}
+$('bSet').onclick=openSet;
+$('sClose').onclick=()=>{$('set').hidden=true};
+$('set').addEventListener('click',e=>{if(e.target===$('set'))$('set').hidden=true});
+function applyAll(){applyTheme();$('q').value=S.question;fit($('q'));$('setQ').value=S.question;$('setTag').value=S.tag;renderTag();renderEditors();renderMain();$('cc').value=S.color}
+$('fSave').onclick=()=>{
+  try{
+    const data=JSON.stringify({question:S.question,options:S.options,color:S.color,tag:S.tag,mode:S.mode},null,2);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='shvydke-opytuvannya-nalashtuvannya.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Налаштування збережено у файл');
+  }catch(e){toast('Не вдалося зберегти файл')}
+};
+$('fOpen').onclick=()=>$('file').click();
+$('file').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    let o;try{o=JSON.parse(rd.result)}catch(x){toast('Файл не вдалося прочитати: це не JSON');return}
+    if(!o||typeof o!=='object'||(o.question===undefined&&o.options===undefined)){toast('Файл не схожий на налаштування опитування');return}
+    const go=()=>{const s=norm(o,S);s.votes=zeros(s.options.length);s.hist=[];S=s;showRes=false;save();applyAll();toast('Налаштування завантажено')};
+    sum()>0?ask('Завантаження налаштувань очистить поточні голоси. Продовжити?',go):go();
+  };
+  rd.onerror=()=>toast('Не вдалося відкрити файл');
+  rd.readAsText(f);
+};
+$('fReset').onclick=()=>ask('Скинути всі налаштування до початкових? Голоси також буде очищено.',()=>{S=fresh();showRes=false;chatText='';save();applyAll();$('setOpts').innerHTML='';buildEditor($('setOpts'));toast('Налаштування скинуто')});
+
+/* Клавіші */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!$('dlg').hidden)$('dno').click();else $('set').hidden=true;return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
+  if(S.mode!=='keys'||!$('set').hidden||!$('dlg').hidden)return;
+  const i=idx(e.key);
+  if(i>=0&&i<S.options.length){e.preventDefault();vote(i);toast('+1 голос: '+L[i])}
+});
+
+applyAll();
+})();
+</script>
+</body>
+</html>

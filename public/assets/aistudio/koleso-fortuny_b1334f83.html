@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Колесо фортуни</title>
+<style>
+:root{--main:#6f4e37;--onmain:#fff;--dark:color-mix(in srgb,var(--main) 70%,#000);--bg:color-mix(in srgb,var(--main) 10%,#fff);--line:color-mix(in srgb,var(--main) 30%,#fff);--ink:#241a14}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:18px/1.35 system-ui,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+button,select,input,textarea{font:inherit;color:inherit}
+header{background:var(--main);color:var(--onmain);display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap}
+h1{margin:0;font-size:1.6rem;flex:1;min-width:200px}
+.btn{background:var(--main);color:var(--onmain);border:3px solid var(--dark);border-radius:14px;padding:10px 18px;font-weight:700;cursor:pointer;min-height:50px}
+.btn:hover{filter:brightness(1.12)}
+.btn.alt{background:#fff;color:var(--dark)}
+header .btn{background:#fff;color:var(--dark);border-color:#fff}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,#cv:focus-visible{outline:4px solid #f5a623;outline-offset:2px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px;align-items:start}
+.stage{display:flex;flex-direction:column;align-items:center;gap:12px}
+#cv{width:min(100%,calc(100vh - 250px));min-width:260px;aspect-ratio:1;cursor:pointer;touch-action:manipulation}
+#spin{font-size:1.8rem;padding:12px 56px;min-height:64px;border-radius:40px}
+#spin:disabled{opacity:.55;cursor:default}
+.card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+select,input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:10px;padding:10px;background:#fff;min-height:46px}
+textarea{height:300px;resize:vertical;line-height:1.4}
+label.sw{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;min-height:44px}
+label.sw input{width:26px;height:26px;accent-color:var(--main);flex:none}
+.info{font-size:.95rem;opacity:.8}
+footer{background:var(--dark);color:#fff;text-align:center;padding:10px;font-size:.95rem}
+.modal{position:fixed;inset:0;background:rgba(20,12,8,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+.modal.on{display:flex}
+.box{background:#fff;border-radius:20px;padding:22px;max-width:min(920px,100%);max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:14px;border:4px solid var(--main)}
+#rt{font-size:clamp(1.6rem,5vw,3.2rem);font-weight:800;text-align:center;line-height:1.2;color:var(--dark)}
+.sw-c{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cs{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #888;cursor:pointer;padding:0}
+.cs.on{box-shadow:0 0 0 4px #000}
+#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#241a14;color:#fff;padding:12px 20px;border-radius:12px;z-index:40;display:none;max-width:92vw;text-align:center}
+@media(max-width:900px){main{grid-template-columns:1fr}#cv{width:min(100%,560px)}textarea{height:220px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎡 Колесо фортуни</h1>
+  <button class="btn" id="bSet">⚙ Налаштування</button>
+  <button class="btn" id="bFs">⛶ Повний екран</button>
+</header>
+<main>
+  <section class="stage">
+    <canvas id="cv" tabindex="0" aria-label="Колесо фортуни. Натисніть, щоб крутити"></canvas>
+    <button class="btn" id="spin">Крутити</button>
+    <div class="info" id="cnt"></div>
+  </section>
+  <aside class="card">
+    <div class="row"><select id="sel" aria-label="Список"></select></div>
+    <div class="row"><input type="text" id="nm" maxlength="60" aria-label="Назва списку" placeholder="Назва списку"></div>
+    <div class="row"><button class="btn alt" id="bNew">＋ Новий список</button><button class="btn alt" id="bDel">🗑 Видалити</button></div>
+    <textarea id="ta" aria-label="Варіанти, по одному в рядку" placeholder="Один варіант в одному рядку"></textarea>
+    <div class="info" id="lim"></div>
+    <label class="sw"><input type="checkbox" id="nr"> Не повторювати</label>
+    <label class="sw"><input type="checkbox" id="mu"> Без звуку</label>
+    <button class="btn" id="bRes">↺ Повернути всі варіанти</button>
+  </aside>
+</main>
+<footer id="tag"></footer>
+
+<div class="modal" id="mR"><div class="box">
+  <div id="rt"></div>
+  <div class="row"><button class="btn" id="rAgain">Крутити ще</button><button class="btn alt" id="rClose">Закрити</button></div>
+</div></div>
+
+<div class="modal" id="mS"><div class="box" style="width:640px">
+  <h2 style="margin:0">Налаштування</h2>
+  <div><b>Основний колір оформлення</b>
+    <div class="sw-c" id="cols"></div>
+    <div class="row" style="margin-top:8px"><span>Свій колір:</span><input type="color" id="cc" style="height:46px;width:80px;flex:none"></div></div>
+  <div><b>Напис унизу сторінки</b><input type="text" id="tg" maxlength="120"></div>
+  <label class="sw"><input type="checkbox" id="nr2"> Не повторювати</label>
+  <label class="sw"><input type="checkbox" id="mu2"> Без звуку</label>
+  <button class="btn alt" id="bEdit">✎ Редагувати варіанти та списки</button>
+  <div class="row">
+    <button class="btn" id="bSave">💾 Зберегти налаштування у файл</button>
+    <button class="btn" id="bOpen">📂 Відкрити з файлу</button>
+    <input type="file" id="fl" accept=".json,application/json" hidden>
+  </div>
+  <button class="btn alt" id="bReset">Скинути до початкових</button>
+  <button class="btn" id="sClose">Готово</button>
+</div></div>
+
+<div class="modal" id="mC"><div class="box" style="width:520px">
+  <div id="cq" style="font-size:1.3rem;font-weight:700"></div>
+  <div class="row"><button class="btn" id="cy">Так</button><button class="btn alt" id="cn">Скасувати</button></div>
+</div></div>
+
+<canvas id="cf"></canvas>
+<div id="toast" role="status"></div>
+
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s);
+const KEY="kolesoFortuny.v1";
+const ITEMS=[
+"Виберіть найбільш точне закінчення твердження: «Головним обов’язком України як держави відповідно до ст.3 Конституції є»",
+"Укажіть, звідки походять природні права людини",
+"Виберіть найбільш точне закінчення твердження «Принцип благополуччя дитини означає, що...»",
+"Загальна декларація прав людини була прийнята",
+"В якому місті знаходиться Європейський суд з прав людини?",
+"Чому, згідно Конвенції про права дитини, дитина потребує особливої турботи і правового захисту?",
+"Вкажіть дату святкування Міжнародного Дня захисту прав дитини",
+"Як називається Дитячий фонд ООН",
+"Який міжнародний документ ратифікувала найбільша кількість держав?",
+"Хто є відповідальним за дотримання прав людини?",
+"Чи може особа без громадянства, котра є резидентом Білорусі, звернутись до ЄСПЛ із скаргою проти України?",
+"З скаргою до ЄСПЛ може звернутись юридична особа:",
+"Які санкції можуть бути застосовані до держави у разі невиконання нею рішень ЄСПЛ?",
+"В чому суть негативних зобов’язань держави щодо дотримання прав людини?",
+"Проведення ефективного розслідування, це позитивне чи негативне зобов’язання держави?",
+"ЄСПЛ приймає до розгляду справи, які стосуються порушення прав людини, викладених в ...",
+"Як в Україні називається посада відповідального за парламентський контроль за дотриманням державою прав людини?",
+"Що не відноситься до національного механізму захисту прав людини?",
+"За міжнародно-правовими актами дитиною визнається «кожна людська істота до досягнення нею…»",
+"Уперше про відмінності дитини від дорослого заговорили у",
+"Хто з відомих правозахисників є зайвим",
+"Першим документом, який офіційно проголосив перелік прав дитини став",
+"Право самостійно укладати дрібні побутові угоди з’являються у дитини з",
+"Яке з прав з’являється у дитини з 14 років",
+"Якого з прав не має дитина в 16 років",
+"Яка з країн не є учасниками Конвенції про права дитини",
+"Конвенція ООН про права дитини набула чинності в Україні",
+"Коли було запроваджено Міжнародний день захисту дітей",
+"Який документ містить статтю: «Дитина має право на захист від економічної експлуатації…»",
+"Гуманізм визначає як основну цінність",
+"Коли фізична особа може звернутись до ЄСПЛ?",
+"Відповідно до якої концепції держава надає права громадянину і розпоряджається ними на власний розсуд",
+"У який спосіб права людини, затверджені ООН, внесено до українського законодавства?",
+"Яке із цих прав є невід’ємним?",
+"Головним принципом Загальної Декларації прав людини ООН є",
+"Яке покоління прав людини затвердило право всіх людей на життя, свободу, рівність перед законом та приватну власність?"
+];
+const DEF={lists:[{id:"l1",name:"Права людини і дитини",items:ITEMS}],cur:"l1",used:{},noRepeat:false,mute:false,color:"#6f4e37",tag:"Автор: Неумитий Володимир+ Claude"};
+const COLORS=[["Кавовий","#6f4e37"],["Синій","#1f5fa8"],["Зелений","#2e7d4f"],["Бордовий","#8e2a3b"],["Фіолетовий","#5e4796"],["Бірюзовий","#16808a"],["Графітовий","#3b4252"],["Помаранчевий","#b4560f"]];
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+function sanitize(o){
+  if(!o||!Array.isArray(o.lists))return null;
+  const seen=new Set();
+  const lists=o.lists.filter(l=>l&&Array.isArray(l.items)).map((l,i)=>{
+    let id=String(l.id||"l"+i);while(seen.has(id))id+="x";seen.add(id);
+    return{id,name:String(l.name||"Список "+(i+1)).slice(0,60),items:l.items.map(x=>String(x).trim()).filter(Boolean).slice(0,40)};
+  });
+  if(!lists.length)return null;
+  const s=clone(DEF);s.lists=lists;
+  s.cur=lists.some(l=>l.id===o.cur)?o.cur:lists[0].id;
+  s.used={};
+  if(o.used&&typeof o.used==="object")for(const k in o.used)if(Array.isArray(o.used[k]))s.used[k]=o.used[k].map(String);
+  s.noRepeat=!!o.noRepeat;s.mute=!!o.mute;
+  s.color=/^#[0-9a-f]{6}$/i.test(o.color)?o.color:DEF.color;
+  s.tag=typeof o.tag==="string"?o.tag:DEF.tag;
+  return s;
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return sanitize(JSON.parse(r))}catch(e){}return null}
+let S=load()||clone(DEF);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const cur=()=>S.lists.find(l=>l.id===S.cur)||S.lists[0];
+let frozen=null;
+function act(){
+  if(frozen)return frozen;
+  const a=cur().items.slice();
+  for(const t of (S.used[S.cur]||[])){const i=a.indexOf(t);if(i>-1)a.splice(i,1)}
+  return a;
+}
+
+/* ---------- theme ---------- */
+function lum(h){const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f((n>>8)&255)+.0722*f(n&255)}
+function theme(){
+  const r=document.documentElement.style;
+  r.setProperty("--main",S.color);
+  r.setProperty("--onmain",lum(S.color)>.179?"#1a120d":"#fff");
+  $("#cc").value=S.color;
+  document.querySelectorAll(".cs").forEach(b=>b.classList.toggle("on",b.dataset.c.toLowerCase()===S.color.toLowerCase()));
+  draw();
+}
+
+/* ---------- wheel ---------- */
+let th=0,spinning=false;
+const cv=$("#cv");
+function draw(){
+  const a=act(),n=a.length,d=window.devicePixelRatio||1,sz=cv.clientWidth;
+  if(!sz)return;
+  const px=Math.round(sz*d);
+  if(cv.width!==px){cv.width=cv.height=px}
+  const x=cv.getContext("2d");
+  x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,sz,sz);
+  const c=sz/2,R=c-10,main=getComputedStyle(document.documentElement).getPropertyValue("--main").trim()||S.color;
+  x.save();x.translate(c,c);
+  if(!n){
+    x.beginPath();x.arc(0,0,R,0,7);x.fillStyle="#e9e3de";x.fill();
+    x.fillStyle="#241a14";x.textAlign="center";x.font="700 "+R*.075+"px system-ui,Arial,sans-serif";
+    x.fillText("Усі варіанти випали",0,-8);x.font="500 "+R*.06+"px system-ui,Arial,sans-serif";x.fillText("Натисніть «Повернути всі варіанти»",0,R*.1);
+  }else{
+    const s=2*Math.PI/n;
+    for(let i=0;i<n;i++){
+      x.beginPath();x.moveTo(0,0);x.arc(0,0,R,th+i*s,th+(i+1)*s);x.closePath();
+      x.fillStyle="hsl("+((i*137.5)%360)+" 72% 62%)";x.fill();
+      x.lineWidth=2;x.strokeStyle="#fff";x.stroke();
+    }
+    for(let i=0;i<n;i++){
+      x.save();x.rotate(th+(i+.5)*s);x.textAlign="right";x.textBaseline="middle";x.fillStyle="#1d1208";
+      const min=9,maxW=R*.66;let fs=Math.max(min,Math.min(R*.09,R*s*.42));
+      const F=()=>x.font="600 "+fs+"px system-ui,Arial,sans-serif";F();
+      let t=a[i];
+      while(x.measureText(t).width>maxW&&fs>min){fs-=1;F()}
+      if(x.measureText(t).width>maxW){while(t.length>1&&x.measureText(t+"…").width>maxW)t=t.slice(0,-1);t=t.trimEnd()+"…"}
+      x.fillText(t,R-14,0);x.restore();
+    }
+  }
+  x.beginPath();x.arc(0,0,R,0,7);x.lineWidth=10;x.strokeStyle=main;x.stroke();
+  x.beginPath();x.arc(0,0,R*.09,0,7);x.fillStyle=main;x.fill();x.lineWidth=4;x.strokeStyle="#fff";x.stroke();
+  x.restore();
+  x.beginPath();x.moveTo(c-20,2);x.lineTo(c+20,2);x.lineTo(c,50);x.closePath();
+  x.fillStyle="#d62828";x.fill();x.lineWidth=4;x.strokeStyle="#fff";x.stroke();
+}
+
+/* ---------- random & audio ---------- */
+function rnd(n){
+  try{const lim=Math.floor(4294967296/n)*n,b=new Uint32Array(1);let v;do{crypto.getRandomValues(b);v=b[0]}while(v>=lim);return v%n}
+  catch(e){return Math.floor(Math.random()*n)}
+}
+let AC=null,lastT=0;
+function initAudio(){
+  if(S.mute)return;
+  try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){AC=null}
+}
+function tick(){
+  if(S.mute||!AC)return;
+  const t=AC.currentTime;if(t-lastT<.03)return;lastT=t;
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type="square";o.frequency.value=650+Math.random()*80;
+  g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.05);
+}
+
+/* ---------- spin ---------- */
+const mod=(a,m)=>((a%m)+m)%m;
+function spin(){
+  if(spinning)return;
+  const a=act(),n=a.length;
+  if(!n){toast("Немає варіантів. Додайте їх або натисніть «Повернути всі варіанти».");return}
+  initAudio();
+  const w=rnd(n),s=2*Math.PI/n,off=(Math.random()-.5)*.8;
+  const target=-Math.PI/2-(w+.5+off)*s;
+  const delta=mod(target-th,2*Math.PI)+2*Math.PI*(4+Math.floor(Math.random()*3));
+  const dur=4000+Math.random()*2000,t0=performance.now(),th0=th;
+  const idx=t=>Math.floor(mod(-Math.PI/2-t,2*Math.PI)/s);
+  let last=idx(th0);
+  frozen=a;spinning=true;$("#spin").disabled=true;
+  (function f(now){
+    const p=Math.min(1,(now-t0)/dur);
+    th=th0+delta*(1-Math.pow(1-p,3));
+    const k=idx(th);if(k!==last){last=k;tick()}
+    draw();
+    if(p<1)requestAnimationFrame(f);else done(a[w]);
+  })(performance.now());
+}
+function done(text){
+  spinning=false;frozen=null;$("#spin").disabled=false;
+  if(S.noRepeat){(S.used[S.cur]=S.used[S.cur]||[]).push(text);save()}
+  draw();counts();
+  $("#rt").textContent=text;$("#mR").classList.add("on");$("#rClose").focus();
+  confetti();
+}
+
+/* ---------- confetti ---------- */
+function confetti(){
+  const c=$("#cf"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const P=[];for(let i=0;i<170;i++)P.push({x:Math.random()*c.width,y:-20-Math.random()*c.height*.4,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,r:5+Math.random()*7,a:Math.random()*6,va:(Math.random()-.5)*.3,h:Math.random()*360});
+  const t0=performance.now();
+  (function f(now){
+    const t=now-t0;x.clearRect(0,0,c.width,c.height);
+    for(const p of P){p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle="hsl("+p.h+" 85% 55%)";x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()}
+    if(t<3500)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);
+  })(t0);
+}
+
+/* ---------- UI helpers ---------- */
+let tt;
+function toast(m){const e=$("#toast");e.textContent=m;e.style.display="block";clearTimeout(tt);tt=setTimeout(()=>e.style.display="none",4000)}
+function ask(q,yes){$("#cq").textContent=q;$("#mC").classList.add("on");$("#cy").onclick=()=>{$("#mC").classList.remove("on");yes()};$("#cn").onclick=()=>$("#mC").classList.remove("on");$("#cn").focus()}
+function counts(){
+  const tot=cur().items.length,left=act().length;
+  $("#cnt").textContent="Залишилось варіантів: "+left+" із "+tot;
+}
+function fillSel(){
+  const s=$("#sel");s.innerHTML="";
+  S.lists.forEach(l=>{const o=document.createElement("option");o.value=l.id;o.textContent=l.name;if(l.id===S.cur)o.selected=true;s.appendChild(o)});
+}
+function syncList(){fillSel();$("#nm").value=cur().name;$("#ta").value=cur().items.join("\n");lim();counts();draw()}
+function lim(){
+  const raw=$("#ta").value.split("\n").map(t=>t.trim()).filter(Boolean).length;
+  $("#lim").textContent=raw>40?"Увага: використано перші 40 рядків із "+raw+".":"Рядків: "+raw+" із 40";
+}
+function syncSw(){$("#nr").checked=$("#nr2").checked=S.noRepeat;$("#mu").checked=$("#mu2").checked=S.mute;$("#tg").value=S.tag;$("#tag").textContent=S.tag}
+function all(){theme();syncSw();syncList()}
+
+/* ---------- events ---------- */
+cv.addEventListener("click",spin);
+cv.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();spin()}});
+$("#spin").onclick=spin;
+$("#sel").onchange=e=>{if(spinning)return;S.cur=e.target.value;save();syncList()};
+$("#nm").oninput=e=>{cur().name=e.target.value.slice(0,60);const o=$("#sel").selectedOptions[0];if(o)o.textContent=cur().name||"Без назви";save()};
+$("#ta").oninput=e=>{
+  cur().items=e.target.value.split("\n").map(t=>t.trim()).filter(Boolean).slice(0,40);
+  lim();counts();if(!spinning)draw();save();
+};
+$("#bNew").onclick=()=>{
+  if(spinning)return;
+  const id="l"+Date.now();
+  S.lists.push({id,name:"Новий список "+(S.lists.length+1),items:["Варіант 1","Варіант 2","Варіант 3","Варіант 4"]});
+  S.cur=id;save();syncList();$("#nm").focus();$("#nm").select();
+};
+$("#bDel").onclick=()=>{
+  if(spinning)return;
+  ask("Видалити список «"+cur().name+"»?",()=>{
+    delete S.used[S.cur];
+    S.lists=S.lists.filter(l=>l.id!==S.cur);
+    if(!S.lists.length)S.lists.push({id:"l"+Date.now(),name:"Список 1",items:["Варіант 1","Варіант 2","Варіант 3"]});
+    S.cur=S.lists[0].id;save();syncList();
+  });
+};
+$("#bRes").onclick=()=>{if(spinning)return;S.used[S.cur]=[];save();counts();draw();toast("Усі варіанти повернуто на колесо.")};
+function setNR(v){S.noRepeat=v;syncSw();save()}
+function setMU(v){S.mute=v;syncSw();save()}
+$("#nr").onchange=e=>setNR(e.target.checked);$("#nr2").onchange=e=>setNR(e.target.checked);
+$("#mu").onchange=e=>setMU(e.target.checked);$("#mu2").onchange=e=>setMU(e.target.checked);
+$("#rClose").onclick=()=>$("#mR").classList.remove("on");
+$("#rAgain").onclick=()=>{$("#mR").classList.remove("on");spin()};
+$("#bSet").onclick=()=>$("#mS").classList.add("on");
+$("#sClose").onclick=()=>$("#mS").classList.remove("on");
+$("#bEdit").onclick=()=>{$("#mS").classList.remove("on");$("#ta").focus()};
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m&&m.id!=="mC")m.classList.remove("on")}));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal.on").forEach(m=>m.classList.remove("on"))});
+
+const cols=$("#cols");
+COLORS.forEach(([n,c])=>{const b=document.createElement("button");b.className="cs";b.style.background=c;b.dataset.c=c;b.title=n;b.setAttribute("aria-label",n);b.onclick=()=>{S.color=c;save();theme()};cols.appendChild(b)});
+$("#cc").oninput=e=>{S.color=e.target.value;save();theme()};
+$("#tg").oninput=e=>{S.tag=e.target.value;$("#tag").textContent=S.tag;save()};
+
+$("#bSave").onclick=()=>{
+  const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=u;a.download="koleso-fortuny.json";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),1500);toast("Налаштування збережено у файл.");
+};
+$("#bOpen").onclick=()=>$("#fl").click();
+$("#fl").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    let n=null;try{n=sanitize(JSON.parse(r.result))}catch(x){}
+    if(n){S=n;save();all();toast("Налаштування відкрито з файлу.")}else toast("Не вдалося прочитати файл. Потрібен JSON, збережений цим інструментом.");
+  };
+  r.onerror=()=>toast("Не вдалося прочитати файл.");
+  r.readAsText(f);e.target.value="";
+};
+$("#bReset").onclick=()=>ask("Скинути всі списки та налаштування до початкових? Власні списки буде втрачено.",()=>{S=clone(DEF);save();all();toast("Скинуто до початкових налаштувань.")});
+
+const bFs=$("#bFs");
+if(!document.documentElement.requestFullscreen)bFs.style.display="none";
+bFs.onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}catch(e){}};
+document.addEventListener("fullscreenchange",()=>{bFs.textContent=document.fullscreenElement?"✕ Вийти з повного екрана":"⛶ Повний екран";draw()});
+
+if(window.ResizeObserver)new ResizeObserver(()=>draw()).observe(cv);
+addEventListener("resize",draw);
+all();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Візуальний таймер</title>
+<style>
+:root{--main:#6f4e37;--on-main:#fff;--bg:color-mix(in srgb,var(--main) 9%,#fff);--ink:color-mix(in srgb,var(--main) 35%,#000);--track:color-mix(in srgb,var(--main) 16%,#fff);--line:color-mix(in srgb,var(--main) 35%,#fff);box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:color-mix(in srgb,var(--main) 14%,#14100d);--ink:#f3ebe4;--track:color-mix(in srgb,var(--main) 30%,#14100d);--line:color-mix(in srgb,var(--main) 55%,#14100d)}}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;gap:10px}
+h1{margin:0;font-size:clamp(1.1rem,2.5vw,1.7rem)}
+button,select,input{font:inherit;color:inherit}
+button{min-height:56px;padding:0 22px;border-radius:14px;border:2px solid var(--main);background:var(--main);color:var(--on-main);font-size:1.25rem;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.ghost.on{background:var(--main);color:var(--on-main);border-color:var(--main)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid #f5a623;outline-offset:2px}
+.dim{transition:opacity .4s}
+body.running .dim{opacity:.28}
+body.running .dim:hover,body.running .dim:focus-within,body.running .dim:active{opacity:.95}
+main{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:0 12px}
+#shapes{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#shapes svg{max-width:100%;max-height:100%;width:100%;height:100%}
+#bar{display:none;width:min(94%,1400px);height:min(34vh,260px);background:var(--track);border-radius:999px;overflow:hidden;border:4px solid var(--main)}
+#barFill{height:100%;width:100%;border-radius:999px}
+#digits{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:clamp(3rem,16vmin,11rem);font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none;color:var(--ink);text-shadow:0 0 12px var(--bg),0 0 4px var(--bg)}
+body.digits #digits{display:flex}
+#status{text-align:center;font-size:1.3rem;min-height:1.8em;font-weight:600;padding:6px}
+.pulse #shapes{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.05);opacity:.8}}
+@media (prefers-reduced-motion:reduce){.pulse #shapes{animation:none;opacity:.8}}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:6px 12px}
+.controls label.chk{display:inline-flex;align-items:center;gap:8px;min-height:56px;padding:0 16px;border:2px solid var(--line);border-radius:14px;font-size:1.15rem;cursor:pointer}
+.chk input,.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--main)}
+#custom,.field input[type=text],.field input[type=number],.field select{min-height:56px;font-size:1.2rem;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#222}
+#custom{width:92px}
+footer{text-align:center;padding:8px 12px 14px;font-size:1rem;opacity:.8}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:12px;font-size:1.1rem;display:none;z-index:30;max-width:90vw}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+#modal.open{display:flex}
+.panel{background:var(--bg);color:var(--ink);border:3px solid var(--main);border-radius:18px;width:min(640px,100%);max-height:94dvh;overflow:auto;padding:18px}
+.panel h2{margin:0 0 12px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;font-size:1.1rem;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.sw{width:48px;min-height:48px;padding:0;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 2px var(--line)}
+.sw.sel{box-shadow:0 0 0 4px var(--ink)}
+input[type=color]{width:64px;height:48px;padding:2px;border-radius:10px;border:2px solid var(--line);background:#fff}
+</style>
+</head>
+<body>
+<header class="dim">
+  <h1>Візуальний таймер</h1>
+  <div style="display:flex;gap:10px">
+    <button class="ghost" id="fsBtn" title="Повний екран">⛶ На весь екран</button>
+    <button class="ghost" id="setBtn" title="Налаштування">⚙ Налаштування</button>
+  </div>
+</header>
+
+<main id="stage">
+  <div id="shapes">
+    <svg id="circleSvg" viewBox="0 0 100 100" aria-label="Круговий таймер">
+      <circle cx="50" cy="50" r="47" fill="var(--track)" stroke="var(--main)" stroke-width="2"/>
+      <path id="sector" fill="#4caf50"/>
+    </svg>
+    <div id="bar"><div id="barFill"></div></div>
+    <svg id="hourSvg" viewBox="0 0 100 140" aria-label="Пісочний годинник">
+      <defs><clipPath id="glass"><path d="M20 8H80V22C80 50 54 62 54 70C54 78 80 90 80 118V132H20V118C20 90 46 78 46 70C46 62 20 50 20 22Z"/></clipPath></defs>
+      <path d="M20 8H80V22C80 50 54 62 54 70C54 78 80 90 80 118V132H20V118C20 90 46 78 46 70C46 62 20 50 20 22Z" fill="var(--track)"/>
+      <g clip-path="url(#glass)">
+        <rect id="sandTop" x="20" width="60" fill="#4caf50"/>
+        <rect id="sandBot" x="20" width="60" fill="#4caf50"/>
+        <rect id="stream" x="49" width="2" fill="#4caf50"/>
+      </g>
+      <path d="M20 8H80V22C80 50 54 62 54 70C54 78 80 90 80 118V132H20V118C20 90 46 78 46 70C46 62 20 50 20 22Z" fill="none" stroke="var(--main)" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="14" y="2" width="72" height="7" rx="3" fill="var(--main)"/><rect x="14" y="131" width="72" height="7" rx="3" fill="var(--main)"/>
+    </svg>
+  </div>
+  <div id="digits">05:00</div>
+</main>
+
+<div id="status" aria-live="polite"></div>
+
+<section class="controls dim" id="rowMain">
+  <button id="startBtn">▶ Пуск</button>
+  <button id="pauseBtn" class="ghost">⏸ Пауза</button>
+  <button id="resetBtn" class="ghost">↺ Скинути</button>
+</section>
+<section class="controls dim" id="rowDur">
+  <span id="presets" style="display:contents"></span>
+  <input id="custom" type="number" min="0.1" max="180" step="any" placeholder="хв" aria-label="Власна тривалість у хвилинах">
+  <button id="customBtn" class="ghost">Своє</button>
+</section>
+<section class="controls dim" id="rowShape">
+  <button class="ghost" data-shape="circle">Круг</button>
+  <button class="ghost" data-shape="bar">Смуга</button>
+  <button class="ghost" data-shape="hourglass">Пісочний годинник</button>
+  <label class="chk"><input type="checkbox" id="digitsChk"> Показати цифри</label>
+  <label class="chk"><input type="checkbox" id="muteChk"> Без звуку</label>
+</section>
+<footer id="tag"></footer>
+<div id="toast" role="status"></div>
+
+<div id="modal" role="dialog" aria-modal="true" aria-label="Налаштування">
+  <div class="panel">
+    <h2>Налаштування</h2>
+    <div class="field">Тривалість (хвилин)<input type="number" id="sDur" min="0.1" max="180" step="any"></div>
+    <div class="field">Кнопки тривалості (хвилини через кому)<input type="text" id="sPresets"></div>
+    <div class="field">Форма
+      <select id="sShape"><option value="circle">Круг</option><option value="bar">Смуга</option><option value="hourglass">Пісочний годинник</option></select>
+    </div>
+    <div class="row">
+      <label class="chk row" style="margin:0;gap:8px"><input type="checkbox" id="sDigits"> Показати цифри</label>
+      <label class="chk row" style="margin:0;gap:8px"><input type="checkbox" id="sMute"> Без звуку</label>
+    </div>
+    <div class="field">Основний колір оформлення
+      <div class="row" id="swatches" style="margin:0"></div>
+      <div class="row" style="margin:0"><input type="color" id="sColor" aria-label="Довільний колір"><span style="font-weight:400">довільний колір</span></div>
+    </div>
+    <div class="field">Підпис унизу<input type="text" id="sTag"></div>
+    <div class="row">
+      <button class="ghost" id="saveFile">Зберегти налаштування у файл</button>
+      <button class="ghost" id="openFile">Відкрити з файлу</button>
+      <button class="ghost" id="resetAll">Скинути до початкових</button>
+    </div>
+    <div class="row" id="confirmBox" style="display:none;background:var(--track);padding:10px;border-radius:12px">
+      <span style="font-weight:700">Скинути всі налаштування?</span>
+      <button id="yesReset">Так, скинути</button><button class="ghost" id="noReset">Ні</button>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin:0"><button id="closeBtn">Готово</button></div>
+    <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var KEY="visual-timer-settings-v1";
+var DEF={duration:300,shape:"circle",showDigits:false,mute:false,color:"#6f4e37",tag:"Автор: Володимир Неумитий+claude",presets:[1,2,3,5,10,15]};
+var SWATCHES=["#6f4e37","#1e6f5c","#2563a8","#7b3fa0","#b3412e","#4a5568","#c27b0a"];
+var $=function(id){return document.getElementById(id)};
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function sanitize(o){
+  var r=clone(DEF);if(!o||typeof o!=="object")return r;
+  var d=Number(o.duration);if(isFinite(d)&&d>=5&&d<=10800)r.duration=Math.round(d);
+  if(["circle","bar","hourglass"].indexOf(o.shape)>=0)r.shape=o.shape;
+  if(typeof o.showDigits==="boolean")r.showDigits=o.showDigits;
+  if(typeof o.mute==="boolean")r.mute=o.mute;
+  if(typeof o.color==="string"&&/^#[0-9a-f]{6}$/i.test(o.color))r.color=o.color;
+  if(typeof o.tag==="string")r.tag=o.tag.slice(0,120);
+  if(Array.isArray(o.presets)){var p=o.presets.map(Number).filter(function(x){return isFinite(x)&&x>0&&x<=180}).slice(0,8);if(p.length)r.presets=p}
+  return r;
+}
+var S;
+try{var raw=localStorage.getItem(KEY);S=sanitize(raw?JSON.parse(raw):null)}catch(e){S=sanitize(null)}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+var state="idle",total=S.duration*1000,left=total,endAt=0,raf=0,actx=null,toastT=0;
+function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(function(){t.style.display="none"},3500)}
+function fmtMin(s){return String(Math.round(s/60*100)/100)}
+function lum(h){var n=parseInt(h.slice(1),16),c=[n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+
+function applyUI(){
+  var r=document.documentElement.style;
+  r.setProperty("--main",S.color);r.setProperty("--on-main",lum(S.color)>.4?"#1b130d":"#fff");
+  $("tag").textContent=S.tag;
+  document.body.classList.toggle("digits",S.showDigits);
+  $("digitsChk").checked=S.showDigits;$("muteChk").checked=S.mute;
+  $("circleSvg").style.display=S.shape==="circle"?"block":"none";
+  $("bar").style.display=S.shape==="bar"?"block":"none";
+  $("hourSvg").style.display=S.shape==="hourglass"?"block":"none";
+  document.querySelectorAll("[data-shape]").forEach(function(b){b.classList.toggle("on",b.dataset.shape===S.shape)});
+  var box=$("presets");box.innerHTML="";
+  S.presets.forEach(function(m){var b=document.createElement("button");b.className="ghost"+(Math.round(m*60)===S.duration?" on":"");b.textContent=m+" хв";b.onclick=function(){setDuration(Math.round(m*60))};box.appendChild(b)});
+  $("custom").value=fmtMin(S.duration);
+  render();
+}
+function setDuration(sec){
+  sec=Math.round(sec);if(!isFinite(sec)||sec<5||sec>10800){toast("Вкажіть тривалість від 0,1 до 180 хвилин");return}
+  S.duration=sec;persist();total=sec*1000;resetTimer();applyUI();
+}
+function hue(f){return 120*Math.max(0,Math.min(1,f))}
+function render(){
+  var f=total>0?left/total:0,col="hsl("+hue(f)+" 78% 44%)";
+  var d;
+  if(f<=0)d="";else if(f>=.9995)d="M50 3A47 47 0 1 1 50 97A47 47 0 1 1 50 3Z";
+  else{var a=2*Math.PI*f,x=50+47*Math.sin(a),y=50-47*Math.cos(a);d="M50 50L50 3A47 47 0 "+(f>.5?1:0)+" 1 "+x.toFixed(3)+" "+y.toFixed(3)+"Z"}
+  $("sector").setAttribute("d",d);$("sector").setAttribute("fill",col);
+  $("barFill").style.width=(f*100)+"%";$("barFill").style.background=col;
+  var top=70-62*f,bot=62*(1-f);
+  var st=$("sandTop");st.setAttribute("y",top);st.setAttribute("height",62*f);st.setAttribute("fill",col);
+  var sb=$("sandBot");sb.setAttribute("y",132-bot);sb.setAttribute("height",bot);sb.setAttribute("fill",col);
+  var sm=$("stream");var run=state==="running"&&f>0;sm.setAttribute("fill",col);
+  sm.setAttribute("y",70);sm.setAttribute("height",run?(132-bot-70):0);
+  var s=Math.ceil(left/1000);$("digits").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+  document.body.classList.toggle("running",state==="running");
+  $("stage").classList.toggle("pulse",state==="done");
+  $("startBtn").disabled=state==="running";$("pauseBtn").disabled=state!=="running";
+  $("startBtn").textContent=state==="paused"?"▶ Продовжити":"▶ Пуск";
+  $("status").textContent={idle:"Готово до запуску",running:"Іде відлік",paused:"Пауза",done:"Час вийшов!"}[state];
+}
+function tick(){
+  if(state!=="running")return;
+  left=Math.max(0,endAt-Date.now());
+  if(left<=0){state="done";beep()}
+  render();
+  if(state==="running")raf=requestAnimationFrame(tick);
+}
+setInterval(function(){if(state==="running")tick()},250);
+document.addEventListener("visibilitychange",function(){if(state==="running")tick()});
+function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){actx=null}}
+function beep(){
+  if(S.mute||!actx)return;
+  try{[0,.45,.9].forEach(function(t){var o=actx.createOscillator(),g=actx.createGain(),n=actx.currentTime+t;
+    o.type="sine";o.frequency.value=660;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.12,n+.05);g.gain.exponentialRampToValueAtTime(.001,n+.4);
+    o.connect(g);g.connect(actx.destination);o.start(n);o.stop(n+.45)})}catch(e){}
+}
+function start(){
+  audio();if(state==="running")return;
+  if(state==="done"||left<=0)left=total;
+  endAt=Date.now()+left;state="running";cancelAnimationFrame(raf);tick();
+}
+function pause(){if(state!=="running")return;left=Math.max(0,endAt-Date.now());state="paused";cancelAnimationFrame(raf);render()}
+function resetTimer(){cancelAnimationFrame(raf);state="idle";left=total;render()}
+
+$("startBtn").onclick=start;$("pauseBtn").onclick=pause;$("resetBtn").onclick=resetTimer;
+$("customBtn").onclick=function(){setDuration(parseFloat($("custom").value)*60)};
+$("custom").addEventListener("keydown",function(e){if(e.key==="Enter")setDuration(parseFloat(this.value)*60)});
+document.querySelectorAll("[data-shape]").forEach(function(b){b.onclick=function(){S.shape=b.dataset.shape;persist();applyUI()}});
+$("digitsChk").onchange=function(){S.showDigits=this.checked;persist();applyUI()};
+$("muteChk").onchange=function(){S.mute=this.checked;persist();applyUI()};
+document.addEventListener("keydown",function(e){
+  if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
+  if(e.code==="Space"&&!$("modal").classList.contains("open")){e.preventDefault();state==="running"?pause():start()}
+  if(e.key==="Escape")$("modal").classList.remove("open");
+});
+function fsUpdate(){$("fsBtn").textContent=document.fullscreenElement?"✕ Вийти з повного екрана":"⛶ На весь екран"}
+$("fsBtn").onclick=function(){
+  try{
+    if(document.fullscreenElement)document.exitFullscreen();
+    else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){toast("Повний екран недоступний у цьому браузері")});
+    else toast("Повний екран недоступний у цьому браузері");
+  }catch(e){toast("Повний екран недоступний")}
+};
+document.addEventListener("fullscreenchange",fsUpdate);
+
+/* Налаштування */
+function fillSettings(){
+  $("sDur").value=fmtMin(S.duration);$("sPresets").value=S.presets.join(", ");$("sShape").value=S.shape;
+  $("sDigits").checked=S.showDigits;$("sMute").checked=S.mute;$("sColor").value=S.color;$("sTag").value=S.tag;
+  var sw=$("swatches");sw.innerHTML="";
+  SWATCHES.forEach(function(c){var b=document.createElement("button");b.className="sw"+(c.toLowerCase()===S.color.toLowerCase()?" sel":"");b.style.background=c;b.setAttribute("aria-label","Колір "+c);b.onclick=function(){S.color=c;persist();applyUI();fillSettings()};sw.appendChild(b)});
+}
+$("setBtn").onclick=function(){fillSettings();$("confirmBox").style.display="none";$("modal").classList.add("open")};
+$("closeBtn").onclick=function(){$("modal").classList.remove("open")};
+$("modal").addEventListener("click",function(e){if(e.target===this)this.classList.remove("open")});
+$("sDur").onchange=function(){setDuration(parseFloat(this.value)*60);fillSettings()};
+$("sPresets").onchange=function(){
+  var p=this.value.split(/[,;\s]+/).map(Number).filter(function(x){return isFinite(x)&&x>0&&x<=180}).slice(0,8);
+  if(!p.length){toast("Введіть хоча б одне число, наприклад: 1, 5, 10");this.value=S.presets.join(", ");return}
+  S.presets=p;persist();applyUI();
+};
+$("sShape").onchange=function(){S.shape=this.value;persist();applyUI()};
+$("sDigits").onchange=function(){S.showDigits=this.checked;persist();applyUI()};
+$("sMute").onchange=function(){S.mute=this.checked;persist();applyUI()};
+$("sColor").oninput=function(){S.color=this.value;persist();applyUI();fillSettings()};
+$("sTag").oninput=function(){S.tag=this.value;persist();applyUI()};
+function applyAll(newS){var oldD=S.duration;S=newS;persist();total=S.duration*1000;if(oldD!==S.duration||state==="idle")resetTimer();applyUI();fillSettings()}
+$("saveFile").onclick=function(){
+  try{var b=new Blob([JSON.stringify(S,null,2)],{type:"application/json"}),a=document.createElement("a");
+    a.href=URL.createObjectURL(b);a.download="taimer-nalashtuvannia.json";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},1000);toast("Налаштування збережено у файл")}
+  catch(e){toast("Не вдалося зберегти файл")}
+};
+$("openFile").onclick=function(){$("fileIn").click()};
+$("fileIn").onchange=function(){
+  var f=this.files[0];this.value="";if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){try{applyAll(sanitize(JSON.parse(r.result)));toast("Налаштування завантажено")}catch(e){toast("Файл не схожий на налаштування таймера")}};
+  r.onerror=function(){toast("Не вдалося прочитати файл")};
+  r.readAsText(f);
+};
+$("resetAll").onclick=function(){$("confirmBox").style.display="flex"};
+$("noReset").onclick=function(){$("confirmBox").style.display="none"};
+$("yesReset").onclick=function(){$("confirmBox").style.display="none";applyAll(sanitize(null));toast("Налаштування скинуто до початкових")};
+
+applyUI();fsUpdate();
+})();
+</script>
+</body>
+</html>

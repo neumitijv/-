@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стрічка часу</title>
+<style>
+:root{--bg:#EADBC8;--panel:#F7F0E5;--ink:#3B2415;--mid:#6F4E37;--soft:#A98467;--bc:#F2C94C;--ad:#FFFFFF}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;min-width:900px}
+header{display:flex;align-items:center;gap:24px;padding:14px 28px;border-bottom:3px solid var(--ink)}
+h1{font:700 28px Georgia,"Palatino Linotype",serif;margin:0;flex:1}
+.tabs{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--panel)}
+.tabs button{font:600 15px inherit;font-family:inherit;border:0;background:none;color:var(--ink);padding:9px 22px;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#F7F0E5}
+.tabs button:focus-visible,.tool button:focus-visible,input:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 28px 6px}
+section{display:none;flex:1;min-height:0;flex-direction:column}
+section.on{display:flex}
+.tool{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:14px;margin-bottom:8px}
+.tool label{display:flex;gap:6px;align-items:center}
+.tool input{width:74px;padding:4px 6px;border:2px solid var(--soft);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit}
+.tool button,#ok{font:600 14px inherit;font-family:inherit;background:var(--mid);color:#fff;border:0;border-radius:6px;padding:6px 14px;cursor:pointer}
+.hint{margin-left:auto;color:var(--mid);max-width:560px;line-height:1.35;text-align:right}
+#stage{position:relative;flex:1;min-height:0;background:var(--panel);border:2px solid var(--soft);border-radius:14px}
+#tl{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+#tl text{font-family:inherit;fill:var(--ink)}
+.rh{cursor:ew-resize}.br{cursor:pointer}.mk{cursor:default}
+#pop{position:absolute;display:none;gap:8px;align-items:center;background:var(--ink);color:#F7F0E5;padding:10px 12px;border-radius:10px;font-size:14px;box-shadow:0 4px 14px #0004}
+#pop input{width:96px;padding:5px 7px;border-radius:6px;border:0;font:inherit}
+#ok{background:var(--bc);color:var(--ink)}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:#F7F0E5;padding:8px 16px;border-radius:8px;font-size:14px;display:none}
+.band{flex:1;max-height:420px;margin:auto 0;display:flex;border:4px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--ink);gap:3px}
+.per{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ph,.sub,.solo{padding:12px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.ph{flex:0 0 38%}.subs{flex:1;display:flex;gap:3px}.sub{flex:1 1 0;min-width:0}.solo{flex:1}
+.n{font:700 clamp(14px,1.55vw,22px)/1.2 Georgia,serif}.sub .n{font-size:clamp(13px,1.3vw,19px)}
+.d{font-size:clamp(11px,1vw,14px);line-height:1.3;opacity:.92}
+.cap{text-align:center;color:var(--mid);font-size:14px;margin:10px 0 0}
+footer{padding:8px 28px 12px;font-size:14px;color:var(--mid);text-align:right}
+</style>
+</head>
+<body>
+<header>
+ <h1>Стрічка часу</h1>
+ <div class="tabs" role="tablist">
+  <button class="on" data-t="a" role="tab">Стрічка часу</button>
+  <button data-t="b" role="tab">Історичні періоди</button>
+  <button data-t="c" role="tab">Кам’яний вік</button>
+ </div>
+</header>
+<main>
+ <section id="a" class="on">
+  <div class="tool">
+   <label>Межа до н.е., рік <input id="bcm" type="number" min="100" step="100" value="3000"></label>
+   <label>Межа н.е., рік <input id="adm" type="number" min="100" step="100" value="2100"></label>
+   <button id="clr">Очистити</button>
+   <div class="hint">Клік — позначка · подвійний клік — дужка · клік по дужці — проміжок · подвійний клік по дужці — прибрати · права кнопка по позначці — видалити · Р.Х. можна перетягувати</div>
+  </div>
+  <div id="stage">
+   <svg id="tl"></svg>
+   <div id="pop"><span id="pl"></span><input id="yr" type="number" min="1" step="1"><button id="ok">Ок</button></div>
+   <div id="toast"></div>
+  </div>
+ </section>
+ <section id="b">
+  <div class="band" id="band"></div>
+  <p class="cap">Ширина відрізків умовна й не відповідає тривалості періодів.</p>
+ </section>
+ <section id="c">
+  <div class="band" id="band2"></div>
+  <p class="cap">Ширина відрізків умовна й не відповідає тривалості періодів.</p>
+ </section>
+</main>
+<footer>Автор: Володимир Неумитий+Claude</footer>
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- перемикач ---------- */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+ render();
+});
+/* ---------- історичні періоди ---------- */
+const L='#2B1B12',C='#FBF3E6';
+const P=[
+ {n:'Історія Стародавнього світу',d:'від 3 млн р. до н.е. до 476 р.',w:4,c:'#C08A4B',t:L,s:[
+  {n:'Первісність',d:'від 3 млн р. до н.е. до IV тис. до н.е.',w:1.2,c:'#DDB27A',t:L},
+  {n:'Давній Схід та Античність',d:'від IV тис. до н.е. до 476 р.',w:2.8,c:'#A8742F',t:C}]},
+ {n:'Середні віки',d:'від 476 р. до 1492 р.',w:2.2,c:'#9A5B3F',t:C},
+ {n:'Новий час',d:'від 1492 р. до 1914 р.',w:3.8,c:'#7D7A4E',t:C,s:[
+  {n:'Ранній Новий час / Ранньомодерна доба',d:'від 1492 р. до 1789 р.',w:1,c:'#A5A272',t:L},
+  {n:'Новий час / Довге ХІХ століття / Модерна доба',d:'від 1789 р. до 1914 р.',w:1,c:'#5F5C38',t:C}]},
+ {n:'Новітній час / Сучасність',d:'від 1914 р. до сьогодення',w:4,c:'#7A5560',t:C,s:[
+  {n:'Перший період',d:'від 1914 р. до 1945 р.',w:1,c:'#A6808A',t:L},
+  {n:'Післявоєнний період',d:'від 1945 р. до 1989/1991 рр.',w:1,c:'#7A5560',t:C},
+  {n:'Сучасність',d:'від 1989/1991 рр. до сьогодення',w:1,c:'#4F323C',t:C}]}
+];
+const cell=(o,cls)=>`<div class="${cls}" style="background:${o.c};color:${o.t};flex:${o.w} 1 0"><div class="n">${o.n}</div><div class="d">${o.d}</div></div>`;
+const Q=[
+ {n:'Палеоліт',d:'від 3 млн р. до н.е. до 12 тис. р. до н.е.',w:4,c:'#8B5E3C',t:C,s:[
+  {n:'Ранній',d:'від 3 млн р. до н.е. до 40–35 тис. р. до н.е.',w:1,c:'#C49A6C',t:L},
+  {n:'Пізній',d:'від 40 тис. р. до н.е. до 12 тис. р. до н.е.',w:1,c:'#6B4429',t:C}]},
+ {n:'Мезоліт',d:'від 11 тис. р. до н.е. до 9 тис. р. до н.е.',w:1.6,c:'#B8A37A',t:L},
+ {n:'Неоліт',d:'від 8 тис. р. до н.е. до 4 тис. р. до н.е.',w:1.6,c:'#A65D3F',t:C},
+ {n:'Енеоліт',d:'від 4 тис. р. до н.е. до 3 тис. р. до н.е.',w:1.6,c:'#4A3226',t:C}
+];
+const build=A=>A.map(p=>p.s
+ ?`<div class="per" style="flex:${p.w} 1 0">${cell({...p,w:1},'ph')}<div class="subs">${p.s.map(s=>cell(s,'sub')).join('')}</div></div>`
+ :`<div class="per" style="flex:${p.w} 1 0">${cell({...p,w:1},'solo')}</div>`).join('');
+$('#band').innerHTML=build(P);$('#band2').innerHTML=build(Q);
+/* ---------- стрічка часу ---------- */
+const S={split:.5,bcMax:3000,adMax:2100,marks:[],br:[],pend:null,id:0};
+const svg=$('#tl'),stage=$('#stage'),pop=$('#pop'),inp=$('#yr');
+let W=0,H=0,X0=40,X1=0,LY=0,LH=60,drag=false,supT=-1e9,brT=-1e9,tm=0;
+const M=()=>X0+S.split*(X1-X0);
+const sc=e=>(e==='bc'?M()-X0:X1-M())/(e==='bc'?S.bcMax:S.adMax);
+const xOf=(e,y)=>{const d=(y-.5)*sc(e);return e==='bc'?M()-d:M()+d};
+const yOf=(e,x)=>{const d=e==='bc'?M()-x:x-M();return Math.max(1,Math.min(e==='bc'?S.bcMax:S.adMax,Math.round(d/sc(e)+.5)))};
+const lab=m=>m.year+' р. '+(m.era==='bc'?'до н.е.':'н.е.');
+const pl=n=>{const a=n%10,b=n%100;return a==1&&b!=11?'рік':(a>=2&&a<=4&&(b<12||b>14))?'роки':'років'};
+const fmt=n=>n.toLocaleString('uk-UA');
+const nice=[1,2,5,10,20,25,50,100,200,250,500,1000,2000];
+const stepOf=e=>nice.find(s=>s*sc(e)>=64)||2000;
+const ends=b=>[b.a,b.b].map(k=>k==='rh'?{era:'ad',year:1,rh:1}:S.marks.find(m=>m.id===k));
+function render(){
+ if(!$('#a').classList.contains('on'))return;
+ W=stage.clientWidth;H=stage.clientHeight;X1=W-60;LY=Math.round(H*.4);
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const m=M(),t=LY-LH/2,b=LY+LH/2;
+ let o=`<rect x="${X0}" y="${t}" width="${m-X0}" height="${LH}" fill="var(--bc)"/>
+ <rect x="${m}" y="${t}" width="${X1-m}" height="${LH}" fill="var(--ad)"/>
+ <path d="M${X0} ${t}H${X1}M${X0} ${b}H${X1}M${X0} ${t}V${b}" stroke="var(--ink)" stroke-width="3" fill="none"/>
+ <path d="M${X1} ${t-12}L${X1+36} ${LY}L${X1} ${b+12}Z" fill="var(--ink)"/>
+ <text x="${X0+14}" y="${LY+5}" font-size="14" font-weight="600" opacity=".75">до нашої ери</text>
+ <text x="${X1-14}" y="${LY+5}" font-size="14" font-weight="600" opacity=".75" text-anchor="end">наша ера</text>`;
+ for(const e of['bc','ad']){
+  const st=stepOf(e),mx=e==='bc'?S.bcMax:S.adMax;
+  const tick=(y)=>{const x=xOf(e,y);o+=`<path d="M${x} ${b}v9" stroke="var(--ink)" stroke-width="2"/><text x="${x}" y="${b+26}" font-size="13" text-anchor="middle">${fmt(y)}</text>`};
+  for(let y=st;y<=mx;y+=st)tick(y);
+  const s=e==='bc'?-1:1;
+  o+=`<text x="${m+s*14}" y="${b+26}" font-size="13" font-weight="700" text-anchor="${e==='bc'?'end':'start'}">1</text>`;
+ }
+ /* дужки */
+ S.br.forEach((q,i)=>{
+  const [A,B]=ends(q);if(!A||!B)return;
+  let x1=A.rh?m:xOf(A.era,A.year),x2=B.rh?m:xOf(B.era,B.year);if(x1>x2)[x1,x2]=[x2,x1];
+  const y0=b+40+(i%3)*58,h=18,w=Math.max(x2-x1,6),c=Math.min(10,w/4),mid=(x1+x2)/2;
+  const d=`M${x1} ${y0}Q${x1} ${y0+h/2} ${x1+c} ${y0+h/2}L${mid-c} ${y0+h/2}Q${mid} ${y0+h/2} ${mid} ${y0+h}M${mid} ${y0+h}Q${mid} ${y0+h/2} ${mid+c} ${y0+h/2}L${x2-c} ${y0+h/2}Q${x2} ${y0+h/2} ${x2} ${y0}`;
+  o+=`<g class="br" data-i="${i}"><path d="${d}" stroke="transparent" stroke-width="22" fill="none"/><path d="${d}" stroke="var(--mid)" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(q.res)o+=`<text x="${mid}" y="${y0+h+19}" font-size="16" font-weight="700" text-anchor="middle" style="paint-order:stroke;stroke:var(--panel);stroke-width:5px">${q.res}</text><text x="${mid}" y="${y0+h+37}" font-size="12.5" text-anchor="middle" style="paint-order:stroke;stroke:var(--panel);stroke-width:5px">${q.f}</text>`;
+  o+='</g>';
+ });
+ /* позначки */
+ const pin=(mk,i,pend)=>{
+  const x=xOf(mk.era,mk.year),ty=t-30-(i%2)*24;
+  o+=`<g class="mk" data-id="${mk.id||''}"><path d="M${x} ${ty+6}V${b}" stroke="var(--mid)" stroke-width="2.5" ${pend?'stroke-dasharray="5 4"':''}/><circle cx="${x}" cy="${LY}" r="7" fill="var(--mid)" stroke="#fff" stroke-width="2"/>
+  <text x="${x}" y="${ty}" font-size="14" font-weight="700" text-anchor="middle" style="paint-order:stroke;stroke:var(--panel);stroke-width:5px">${lab(mk)}</text></g>`;
+ };
+ S.marks.forEach((mk,i)=>pin(mk,i));
+ if(S.pend)pin(S.pend,S.marks.length,1);
+ /* Р.Х. */
+ o+=`<g class="rh"><rect x="${m-30}" y="${t-16}" width="60" height="${LH+32}" fill="transparent"/><rect x="${m-3}" y="${t-16}" width="6" height="${LH+32}" fill="var(--ink)"/>
+ <rect x="${m-34}" y="${LY-17}" width="68" height="34" rx="17" fill="var(--ink)"/><text x="${m}" y="${LY+5}" font-size="15" font-weight="700" text-anchor="middle" style="fill:#F7F0E5">Р.Х.</text>
+ <path d="M${m-22} ${LY}l6 -5v10zM${m+22} ${LY}l-6 -5v10z" fill="#F2C94C"/></g>`;
+ svg.innerHTML=o;
+}
+function pt(e){const r=svg.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+const inBand=p=>p.y>=LY-LH/2&&p.y<=LY+LH/2&&p.x>=X0&&p.x<=X1;
+function toast(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toast.k);toast.k=setTimeout(()=>t.style.display='none',2600)}
+function place(p){
+ const era=p.x<M()?'bc':'ad';
+ S.pend={era,year:yOf(era,p.x)};
+ $('#pl').textContent='Рік '+(era==='bc'?'до н.е.':'н.е.');
+ inp.value=S.pend.year;
+ pop.style.display='flex';
+ pop.style.left=Math.max(8,Math.min(W-290,p.x-100))+'px';
+ pop.style.top=Math.max(8,LY-LH/2-120)+'px';
+ render();inp.focus();inp.select();
+}
+function closePop(){S.pend=null;pop.style.display='none';render()}
+function confirmPend(){
+ const y=Math.floor(+inp.value);
+ if(!(y>=1)){toast('Введіть рік — ціле число від 1 (нульового року немає)');return}
+ const e=S.pend.era;
+ if(e==='bc'&&y>S.bcMax){S.bcMax=Math.ceil(y*1.1/100)*100;$('#bcm').value=S.bcMax}
+ if(e==='ad'&&y>S.adMax){S.adMax=Math.ceil(y*1.1/100)*100;$('#adm').value=S.adMax}
+ S.marks.push({id:++S.id,era:e,year:y});
+ S.pend=null;pop.style.display='none';render();
+}
+inp.oninput=()=>{if(S.pend){const y=Math.floor(+inp.value);if(y>=1){S.pend.year=Math.min(y,S.pend.era==='bc'?S.bcMax:S.adMax);render()}}};
+inp.onkeydown=e=>{if(e.key==='Enter')confirmPend();if(e.key==='Escape')closePop()};
+$('#ok').onclick=confirmPend;
+function addBr(cx){
+ const has=(a,b)=>S.br.some(q=>(q.a===a&&q.b===b)||(q.a===b&&q.b===a));
+ const cand=S.marks.map(m=>({k:m.id,x:xOf(m.era,m.year)}));
+ let best=null,sc2=1e9;
+ if(cand.length===1){if(!has(cand[0].k,'rh'))best=[cand[0].k,'rh']}
+ else for(let i=0;i<cand.length;i++)for(let j=i+1;j<cand.length;j++){
+  if(has(cand[i].k,cand[j].k))continue;
+  const s=Math.abs(cand[i].x-cx)+Math.abs(cand[j].x-cx);
+  if(s<sc2){sc2=s;best=[cand[i].k,cand[j].k]}}
+ if(!cand.length)return toast('Спочатку поставте на лінії хоча б одну дату');
+ if(!best)return toast('Для цих дат дужка вже є — додайте нову позначку');
+ S.br.push({a:best[0],b:best[1]});render();
+}
+function calc(i){
+ const q=S.br[i],[A,B]=ends(q);let n,f;
+ if(A.era===B.era){const hi=Math.max(A.year,B.year),lo=Math.min(A.year,B.year);n=hi-lo;f=`${hi} − ${lo} = ${n}`}
+ else{n=A.year+B.year-1;f=`${A.year} + ${B.year} − 1 = ${n}`}
+ q.res=`Проміжок: ${fmt(n)} ${pl(n)}`;q.f=f+(A.rh||B.rh?' (Р.Х. = 1 р. н.е.)':'');render();
+}
+svg.addEventListener('pointerdown',e=>{if(e.target.closest('.rh')){drag=true;e.preventDefault()}});
+window.addEventListener('pointermove',e=>{
+ if(!drag)return;
+ const r=svg.getBoundingClientRect();
+ S.split=Math.max(.12,Math.min(.88,(e.clientX-r.left-X0)/(X1-X0)));render();
+});
+window.addEventListener('pointerup',()=>{if(drag){drag=false;supT=performance.now()}});
+svg.addEventListener('click',e=>{
+ if(performance.now()-supT<400||e.target.closest('.rh,.mk'))return;
+ const br=e.target.closest('.br');
+ if(br){if(e.detail>=2){S.br.splice(+br.dataset.i,1);brT=performance.now();render()}else calc(+br.dataset.i);return}
+ const p=pt(e);if(!inBand(p))return;
+ clearTimeout(tm);tm=setTimeout(()=>place(p),260);
+});
+svg.addEventListener('dblclick',e=>{
+ clearTimeout(tm);
+ if(S.pend)closePop();
+ if(e.target.closest('.br,.rh,.mk')||performance.now()-brT<600)return;
+ const p=pt(e);if(inBand(p))addBr(p.x);
+});
+svg.addEventListener('contextmenu',e=>{
+ const mk=e.target.closest('.mk');if(!mk||!mk.dataset.id)return;
+ e.preventDefault();const id=+mk.dataset.id;
+ S.marks=S.marks.filter(m=>m.id!==id);S.br=S.br.filter(q=>q.a!==id&&q.b!==id);render();
+});
+$('#bcm').onchange=e=>{S.bcMax=Math.max(100,+e.target.value||3000);render()};
+$('#adm').onchange=e=>{S.adMax=Math.max(100,+e.target.value||2100);render()};
+$('#clr').onclick=()=>{S.marks=[];S.br=[];S.pend=null;pop.style.display='none';render()};
+new ResizeObserver(render).observe(stage);
+render();
+</script>
+</body>
+</html>

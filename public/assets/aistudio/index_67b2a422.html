@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Каталог інтерактивних цифрових інструментів для уроків історії, правознавства та громадянської освіти">
+    <title>Інструментарій вчителя суспільних дисциплін</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏛️</text></svg>">
+    <style>
+        :root {
+            --dark-coffee: #3E2723;   /* Основний текст та шапка */
+            --milk-coffee: #6D4C41;   /* Другорядний текст (темніший для кращої читабельності) */
+            --caramel: #C69C6D;       /* Декоративні елементи, активні рамки */
+            --cream: #E8D9C5;         /* Фон карток, плашок, полів */
+            --foam: #F2EBE6;          /* Колір полотна (загальний фон) */
+            --accent: #A0522D;        /* Кнопки, активні фільтри, акценти */
+            --accent-hover: #7f3f20;  /* Темніша теракота при наведенні */
+            --border: #d7c3ae;        /* М'яка рамка в тон вершкам */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        html {
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            overflow-x: hidden;
+            background-color: var(--foam);
+            color: var(--dark-coffee);
+            line-height: 1.6;
+        }
+
+        /* Шапка сайту */
+        header {
+            /* Банер: banner.png. Якщо файлу немає — показується темний градієнт */
+            background-color: var(--dark-coffee);
+            background-image:
+                linear-gradient(rgba(38, 22, 19, 0.58), rgba(38, 22, 19, 0.72)),
+                url('banner.png'),
+                linear-gradient(135deg, var(--dark-coffee) 0%, #261613 100%);
+            background-size: cover, cover, cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: var(--foam);
+            min-height: 280px;
+            padding: 4rem 1.5rem 5rem 1.5rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 2.4rem;
+            margin-bottom: 0.75rem;
+            font-weight: 700;
+            color: #FBF6F1; /* світла піна — максимальний контраст на темному банері */
+            text-shadow: 0 2px 12px rgba(38, 22, 19, 0.8);
+        }
+
+        header h1::after {
+            content: "";
+            display: block;
+            width: 90px;
+            height: 3px;
+            margin: 0.75rem auto 0 auto;
+            background: var(--caramel);
+            border-radius: 2px;
+        }
+
+        header p {
+            color: var(--cream);
+            max-width: 640px;
+            margin: 0 auto;
+            font-size: 1.15rem;
+            text-shadow: 0 1px 8px rgba(38, 22, 19, 0.85);
+        }
+
+        /* Пошук та фільтри */
+        .controls {
+            max-width: 1100px;
+            margin: -1.5rem auto 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .search-box {
+            background: var(--cream);
+            border: 1px solid var(--border);
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(62, 39, 35, 0.08);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        #searchInput {
+            flex: 1 1 100%;
+            width: 100%;
+            min-width: 0;
+            text-overflow: ellipsis;
+            padding: 0.75rem 1rem;
+            background-color: var(--foam);
+            color: var(--dark-coffee);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        #searchInput::placeholder {
+            color: var(--milk-coffee);
+        }
+
+        #searchInput:focus {
+            border-color: var(--accent);
+        }
+
+        .filter-buttons {
+            flex: 1 1 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            background: var(--foam);
+            color: var(--dark-coffee);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            border-color: var(--caramel);
+            background: #faf6f3;
+        }
+
+        .filter-btn.active {
+            background: var(--accent);
+            color: var(--foam);
+            border-color: var(--accent);
+        }
+
+        .filter-btn:focus-visible,
+        .open-btn:focus-visible,
+        #searchInput:focus-visible {
+            outline: 3px solid var(--caramel);
+            outline-offset: 2px;
+        }
+
+        /* Основний контейнер */
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 1.5rem 4rem 1.5rem;
+        }
+
+        .category-section {
+            margin-bottom: 3rem;
+        }
+
+        .category-title {
+            font-size: 1.5rem;
+            color: var(--dark-coffee);
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--caramel);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Сітка карток */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+            gap: 1.5rem;
+        }
+
+        .tool-card {
+            background: var(--cream);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--caramel);
+            box-shadow: 0 10px 20px rgba(62, 39, 35, 0.1);
+        }
+
+        .tool-tag {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--dark-coffee);
+            background: var(--caramel);
+            padding: 0.25rem 0.65rem;
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            align-self: flex-start;
+        }
+
+        .tool-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            color: var(--dark-coffee);
+        }
+
+        .tool-card p {
+            color: var(--milk-coffee);
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .open-btn {
+            display: inline-block;
+            text-align: center;
+            background: var(--accent);
+            color: var(--foam);
+            text-decoration: none;
+            padding: 0.7rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .open-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .no-results {
+            text-align: center;
+            color: var(--milk-coffee);
+            font-size: 1.1rem;
+            padding: 2rem 0;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--milk-coffee);
+            border-top: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                min-height: 220px;
+                padding: 2.5rem 1rem 3.5rem 1rem;
+            }
+            header h1 { font-size: 1.6rem; }
+            header p { font-size: 1rem; }
+
+            .controls { padding: 0 1rem; margin-bottom: 1.5rem; }
+            .search-box { padding: 0.75rem; gap: 0.75rem; }
+
+            /* Фільтри — горизонтальна стрічка з прокруткою замість 3–4 рядків */
+            .filter-buttons {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                padding-bottom: 0.25rem;
+                scrollbar-width: thin;
+            }
+            .filter-btn {
+                flex: 0 0 auto;
+                white-space: nowrap;
+                padding: 0.55rem 0.9rem;
+            }
+
+            main { padding: 0 1rem 3rem 1rem; }
+            .category-title { font-size: 1.25rem; }
+            .tools-grid { gap: 1rem; }
+            .tool-card { padding: 1.25rem; }
+            .open-btn { display: block; padding: 0.85rem 1rem; }
+            footer { padding: 1.5rem 1rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; }
+            .tool-card:hover { transform: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🏛️ Каталог цифрових інструментів</h1>
+        <p>Інтерактивні матеріали, тренажери та дидактичні ігри для уроків історії, правознавства та громадянської освіти</p>
+    </header>
+
+    <div class="controls">
+        <div class="search-box">
+            <input type="search" id="searchInput" placeholder="🔍 Пошук за назвою чи описом" aria-label="Пошук інструменту">
+            <div class="filter-buttons">
+                <button type="button" class="filter-btn active" data-filter="all">Усі</button>
+                <button type="button" class="filter-btn" data-filter="universal">Універсальні інструменти</button>
+                <button type="button" class="filter-btn" data-filter="history">Історія</button>
+                <button type="button" class="filter-btn" data-filter="civics">Громадянська освіта</button>
+                <button type="button" class="filter-btn" data-filter="sources">Робота з джерелами</button>
+            </div>
+        </div>
+    </div>
+
+    <main id="catalog">
+
+        <!-- БЛОК 1: УНІВЕРСАЛЬНІ ІНСТРУМЕНТИ -->
+        <section class="category-section" data-category="universal">
+            <h2 class="category-title">🧰 Універсальні інструменти</h2>
+            <div class="tools-grid">
+
+                <article class="tool-card">
+                    <div>
+                        <span class="tool-tag">Опитування</span>
+                        <h3>Швидке опитування</h3>
+                        <p>Інтерактивний конструктор для проведення швидких опитувань.</p>
+                    </div>
+                    <a href="tools/shvydke-opytuvannya.html" class="open-btn">Відкрити інструмент →</a>
+                </article>
+
+                <article class="tool-card">
+                    <div>
+                        <span class="tool-tag">Годинники</span>
+                        <h3>Таймер</h3>
+                        <p>Інтерактивний таймер для уроку.</p>
+                    </div>
+                    <a href="tools/taimer.html" class="open-btn">Відкрити інструмент →</a>
+                </article>
+
+                <article class="tool-card">
+                    <div>
+                        <span class="tool-tag">Групи</span>
+                        <h3>Поділ на групи</h3>
+                        <p>Інтерактивний рандомайзер.</p>
+                    </div>
+                    <a href="tools/podil-na-hrupy.html" class="open-btn">Відкрити інструмент →</a>
+                </article>
+
+                <article class="tool-card">
+                    <div>
+                        <span class="tool-tag">Колесо Фортуни</span>
+                        <h3>Опитування учнів</h3>
+                        <p>Інструмент для рандомного вибору питань.</p>
+                    </div>
+                    <a href="tools/koleso-fortuny.html" class="open-btn">Відкрити інструмент →</a>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- БЛОК 2: ІСТОРІЯ -->
+        <section class="category-section" data-category="history">
+            <h2 class="category-title">📜 Історія України та Всесвітня історія</h2>
+            <div class="tools-grid">
+
+                <article class="tool-card">
+                    <div>
+                        <span class="tool-tag">Хронологія</span>
+                        <h3>Конструктор стрічки часу</h3>
+                        <p>Інтерактивний тренажер для встановлення хронологічної послідовності історичних подій та епох.</p>
+                    </div>
+                    <a href="tools/strichka-chasu.html" class="open-btn">Відкрити інструмент →</a>
+                </article>
+
+                <article class="tool-card">
+                    <div>
+                        <span class="tool-tag">Хронологія</span>
+                        <h3>Лічба років</h3>
+                        <p>Інтерактивний тренажер для розвитку навичок розв’язування хронологічних задач.</p>
+                    </div>
+                    <a href="tools/timeline.html" class="open-btn">Відкрити інструмент →</a>
+                </article>
+
+                <article class="tool-card">
+                    <div>
+                        <span class="tool-tag">Історичні постаті</span>
+                        <h3>Вгадай діяча за фактами</h3>
+                        <p>Карткова вікторина з підказками для перевірки знань про видатних постатей.</p>
+                    </div>
+                    <a href="tools/figures-quiz.html" class="open-btn">Відкрити інструмент →</a>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- БЛОК 3: ГРОМАДЯНСЬКА ОСВІТА ТА ПРАВО -->
+        <section class="category-section" data-category="civics">
+            <h2 class="category-title">⚖️ Громадянська освіта та правознавство</h2>
+            <div class="tools-grid">
+
+                <article class="tool-card">
+                    <div>
+                        <span class="tool-tag">Практикум</span>
+                        <h3>Правовий симулятор</h3>
+                        <p>Розбір життєвих ситуацій: визначення галузі права, прав та обов'язків учасників.</p>
+                    </div>
+                    <a href="tools/law-simulator.html" class="open-btn">Відкрити інструмент →</a>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- БЛОК 4: РОБОТА З ДЖЕРЕЛАМИ ТА КРИТИЧНЕ МИСЛЕННЯ -->
+        <section class="category-section" data-category="sources">
+            <h2 class="category-title">🔍 Аналіз джерел та критичне мислення</h2>
+            <div class="tools-grid">
+
+                <article class="tool-card">
+                    <div>
+                        <span class="tool-tag">Методика</span>
+                        <h3>Діаграма Ісікави (Фішбоун)</h3>
+                        <p>Інтерактивна схема для аналізу причин та наслідків історичних чи суспільних явищ.</p>
+                    </div>
+                    <a href="tools/fishbone.html" class="open-btn">Відкрити інструмент →</a>
+                </article>
+
+            </div>
+        </section>
+
+        <p class="no-results" id="noResults" hidden>Нічого не знайдено. Спробуйте інший запит або оберіть фільтр «Усі».</p>
+
+    </main>
+
+    <footer>
+        <p>Створено для освітніх цілей • Усі інструменти працюють безпосередньо у браузері • Будьте обачні, використовуючи код.</p>
+        <p>Автор: Володимир Неумитий, учитель Звенигородського ліцею №1 + Claude/Gemini</p>
+    </footer>
+
+    <script>
+        (function () {
+            var searchInput = document.getElementById('searchInput');
+            var buttons = document.querySelectorAll('.filter-btn');
+            var sections = document.querySelectorAll('.category-section');
+            var noResults = document.getElementById('noResults');
+            var activeFilter = 'all';
+
+            function applyFilters() {
+                var query = searchInput.value.trim().toLowerCase();
+                var totalVisible = 0;
+
+                sections.forEach(function (section) {
+                    var categoryMatch = activeFilter === 'all' || section.dataset.category === activeFilter;
+                    var visibleInSection = 0;
+
+                    section.querySelectorAll('.tool-card').forEach(function (card) {
+                        var text = card.textContent.toLowerCase();
+                        var show = categoryMatch && (query === '' || text.indexOf(query) !== -1);
+                        card.hidden = !show;
+                        if (show) visibleInSection++;
+                    });
+
+                    section.hidden = visibleInSection === 0;
+                    totalVisible += visibleInSection;
+                });
+
+                noResults.hidden = totalVisible !== 0;
+            }
+
+            buttons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    buttons.forEach(function (b) { b.classList.remove('active'); });
+                    btn.classList.add('active');
+                    activeFilter = btn.dataset.filter;
+                    applyFilters();
+                });
+            });
+
+            searchInput.addEventListener('input', applyFilters);
+        })();
+    </script>
+
+</body>
+</html>
